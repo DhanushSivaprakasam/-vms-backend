@@ -1,0 +1,1 @@
+# VMS Django settings package
