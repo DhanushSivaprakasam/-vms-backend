@@ -31,7 +31,7 @@ class UserAdmin(admin.ModelAdmin):
         (None, {'fields': ('email', 'password')}),
         ('Personal Info', {'fields': ('first_name', 'last_name', 'mobile_number')}),
         ('Professional Info', {'fields': ('employee_code', 'role', 'department')}),
-        ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser')}),
         ('Important Dates', {'fields': ('created_at', 'updated_at')}),
     )
 

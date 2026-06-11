@@ -1,5 +1,4 @@
 from rest_framework import serializers
-
 from .models import Organization
 from accounts.models import Role, User
 
@@ -18,10 +17,10 @@ class OrganizationSerializer(serializers.ModelSerializer):
         )
 
         role = Role.objects.create(
-            role_name="Admin",
-            role_id=f"{organization.org_code}_ADMIN",
-            organization=organization
-        )
+        role_name="Admin",
+        role_code=f"ADMIN_{organization.org_code}",
+        organization=organization
+)
 
         user = User(
             first_name="Admin",

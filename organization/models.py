@@ -50,7 +50,10 @@ class Organization(TimeStampedModel):
 
 
 class Department(TimeStampedModel):
-    department_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    department_id = models.CharField(
+    primary_key=True,
+    max_length=20,
+    editable=False)
     org = models.ForeignKey(
         Organization, 
         on_delete=models.CASCADE, 
@@ -59,6 +62,24 @@ class Department(TimeStampedModel):
     department_name = models.CharField(max_length=255)
     department_code = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
+    def save(self, *args, **kwargs):
+     if not self.department_id:
+        last_dept = (
+            Department.objects
+            .filter(department_id__startswith="DEPT")
+            .order_by("-department_id")
+            .first()
+        )
+
+        if last_dept:
+            last_num = int(last_dept.department_id.replace("DEPT", ""))
+            new_num = last_num + 1
+        else:
+            new_num = 1
+
+        self.department_id = f"DEPT{new_num:04d}"
+
+     super().save(*args, **kwargs)
 
     class Meta:
         db_table = 'departments'
