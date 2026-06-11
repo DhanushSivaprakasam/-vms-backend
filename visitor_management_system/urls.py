@@ -1,6 +1,19 @@
-from django.contrib import admin
 from django.urls import path
 
+from organization.views import (
+    OrganizationListCreateView,
+    OrganizationDetailView,
+)
+
 urlpatterns = [
-    path('admin/', admin.site.path if hasattr(admin.site, 'path') else admin.site.urls),
+
+    path(
+        "organizations/",
+        OrganizationListCreateView.as_view()
+    ),
+
+    path(
+        "organizations/<str:org_id>/",
+        OrganizationDetailView.as_view()
+    ),
 ]

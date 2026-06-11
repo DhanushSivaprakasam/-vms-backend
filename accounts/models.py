@@ -4,11 +4,57 @@ import uuid
 
 
 class Role(models.Model):
-    role_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    role_name = models.CharField(max_length=50, unique=True)
+    role_id = models.CharField(primary_key=True,max_length=20,editable=False)
+    role_name = models.CharField(max_length=50, unique=False)
     role_code = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at=models.DateTimeField(auto_now=True)
+    is_deleted = models.BooleanField(default=False)
+
+
+
+# isactive column added 
+    is_active = models.BooleanField(
+        default=True
+    )
+    # added foreign key 
+    organization = models.ForeignKey(
+    'organization.Organization',
+    on_delete=models.CASCADE,
+    related_name='roles',
+    null=True,
+    blank=True
+)
+# created_by and updated_by added 
+    created_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='created_roles'
+    )
+
+    updated_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='updated_roles'
+    )
+    # models.py
+
+def save(self, *args, **kwargs):
+
+    if not self.role_id:
+        last_role = Role.objects.order_by("-role_id").first()
+
+        if last_role:
+            last_num = int(last_role.role_id.replace("ROLE", ""))
+            self.role_id = f"ROLE{last_num + 1:04d}"
+        else:
+            self.role_id = "ROLE0001"
+
+    super().save(*args, **kwargs)
+
 
     class Meta:
         db_table = 'roles'
@@ -43,7 +89,11 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    user_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user_id = models.CharField(
+    primary_key=True,
+    max_length=20,
+    editable=False
+)
     department = models.ForeignKey(
         'organization.Department',
         on_delete=models.SET_NULL,
@@ -53,7 +103,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     role = models.ForeignKey(
         Role,
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         null=True,
         blank=True,
         related_name='users'
@@ -77,6 +127,28 @@ class User(AbstractBaseUser, PermissionsMixin):
         db_table = 'users'
         verbose_name = 'User'
         verbose_name_plural = 'Users'
+    def save(self, *args, **kwargs):
+
+     if not self.user_id:
+
+        last_user = (
+            User.objects
+            .filter(user_id__startswith="USER")
+            .order_by("-user_id")
+            .first()
+        )
+
+        if last_user:
+            last_number = int(
+                last_user.user_id.replace("USER", "")
+            )
+            new_number = last_number + 1
+        else:
+            new_number = 1
+
+        self.user_id = f"USER{new_number:04d}"
+
+     super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.first_name} {self.last_name} ({self.email})"
