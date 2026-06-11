@@ -4,17 +4,46 @@ from core.models import TimeStampedModel
 
 
 class Organization(TimeStampedModel):
-    org_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    org_id = models.CharField(
+    primary_key=True,
+    max_length=20,
+    editable=False)
     org_name = models.CharField(max_length=255)
     org_code = models.CharField(max_length=100, unique=True)
     email = models.EmailField(max_length=254)
     phone = models.CharField(max_length=20)
-    address = models.TextField()
+    username= models.CharField(max_length=100, unique=False,default="")
+    password = models.CharField(
+    max_length=128,
+    blank=True,
+    default="")
 
     class Meta:
         db_table = 'organizations'
         verbose_name = 'Organization'
         verbose_name_plural = 'Organizations'
+    def save(self, *args, **kwargs):
+
+     if not self.org_id:
+
+        last_org = (
+            Organization.objects
+            .filter(org_id__startswith="ORG")
+            .order_by("-org_id")
+            .first()
+        )
+
+        if last_org:
+            last_number = int(
+                last_org.org_id.replace("ORG", "")
+            )
+            new_number = last_number + 1
+        else:
+            new_number = 1
+
+        self.org_id = f"ORG{new_number:04d}"
+
+     super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.org_name} ({self.org_code})"
