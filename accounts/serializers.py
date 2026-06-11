@@ -1,40 +1,52 @@
 from rest_framework import serializers
-
-from .models import Organization
-from accounts.models import Role, User
+from .models import Role, User
 
 
-class OrganizationSerializer(serializers.ModelSerializer):
+class RoleSerializer(serializers.ModelSerializer):
 
     class Meta:
-        model = Organization
+        model = Role
         fields = "__all__"
-        read_only_fields = ("org_id",)
+        read_only_fields = ("role_id",)
+
+
+class UserSerializer(serializers.ModelSerializer):
+
+    password = serializers.CharField(
+        write_only=True,
+        required=True
+    )
+
+    class Meta:
+        model = User
+        fields = "__all__"
+        read_only_fields = ("user_id",)
 
     def create(self, validated_data):
 
-        organization = Organization.objects.create(
-            **validated_data
-        )
+        password = validated_data.pop("password")
 
-        # Auto creates ROLE0001, ROLE0002...
-        role = Role.objects.create(
-            role_name="Admin",
-            organization=organization
-        )
+        user = User(**validated_data)
 
-        # Auto creates USER0001, USER0002...
-        user = User(
-            first_name="Admin",
-            last_name=organization.org_name,
-            email=organization.email,
-            role=role
-        )
-
-        user.set_password(
-            organization.password
-        )
+        user.set_password(password)
 
         user.save()
 
-        return organization
+        return user
+
+    def update(self, instance, validated_data):
+
+        password = validated_data.pop(
+            "password",
+            None
+        )
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        if password:
+            instance.set_password(password)
+
+        instance.save()
+
+        return instance

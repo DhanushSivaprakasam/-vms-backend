@@ -4,13 +4,67 @@ import uuid
 
 
 class Role(models.Model):
-    role_id = models.CharField(primary_key=True,max_length=20,editable=False)
-    role_name = models.CharField(max_length=50, unique=False)
+    role_id = models.CharField(primary_key=True, max_length=20, editable=False)
+    role_name = models.CharField(max_length=50)
     role_code = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at=models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(auto_now=True)
     is_deleted = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+
+    organization = models.ForeignKey(
+        'organization.Organization',
+        on_delete=models.CASCADE,
+        related_name='roles',
+        null=True,
+        blank=True
+    )
+
+    created_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='created_roles'
+    )
+
+    updated_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='updated_roles'
+    )
+
+    def save(self, *args, **kwargs):
+
+     if not self.role_id:
+
+        last_role = (
+            Role.objects
+            .filter(role_id__startswith="ROLE")
+            .order_by("-role_id")
+            .first()
+        )
+
+        if last_role:
+            last_num = int(
+                last_role.role_id.replace("ROLE", "")
+            )
+            new_num = last_num + 1
+        else:
+            new_num = 1
+
+        self.role_id = f"ROLE{new_num:04d}"
+
+     super().save(*args, **kwargs)
+
+    class Meta:
+        db_table = "roles"
+        verbose_name = "Role"
+        verbose_name_plural = "Roles"
+
+    def __str__(self):
+        return f"{self.role_name} ({self.role_code})"
 
 
 
@@ -42,18 +96,6 @@ class Role(models.Model):
     )
     # models.py
 
-def save(self, *args, **kwargs):
-
-    if not self.role_id:
-        last_role = Role.objects.order_by("-role_id").first()
-
-        if last_role:
-            last_num = int(last_role.role_id.replace("ROLE", ""))
-            self.role_id = f"ROLE{last_num + 1:04d}"
-        else:
-            self.role_id = "ROLE0001"
-
-    super().save(*args, **kwargs)
 
 
     class Meta:
@@ -117,16 +159,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-    objects = UserManager()
-
-    USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['first_name', 'last_name']
-
-    class Meta:
-        db_table = 'users'
-        verbose_name = 'User'
-        verbose_name_plural = 'Users'
     def save(self, *args, **kwargs):
 
      if not self.user_id:
@@ -150,5 +182,16 @@ class User(AbstractBaseUser, PermissionsMixin):
 
      super().save(*args, **kwargs)
 
+
+    objects = UserManager()
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['first_name', 'last_name']
+
+    class Meta:
+        db_table = 'users'
+        verbose_name = 'User'
+        verbose_name_plural = 'Users'
+    
     def __str__(self):
         return f"{self.first_name} {self.last_name} ({self.email})"
