@@ -2,8 +2,10 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.filters import SearchFilter, OrderingFilter
 
-from .models import Organization
-from .serializers import OrganizationSerializer
+from django_filters.rest_framework import DjangoFilterBackend
+
+from .models import Organization ,Department
+from .serializers import OrganizationSerializer ,DepartmentSerializer
 
 
 class OrganizationListCreateView(generics.ListCreateAPIView):
@@ -46,6 +48,43 @@ class OrganizationDetailView(
         return Response(
             {
                 "message": "Organization deleted successfully"
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+
+
+class DepartmentListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Department.objects.all()
+    serializer_class = DepartmentSerializer
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ['status']
+    search_fields = ['department_name', 'department_code']
+    ordering_fields = ['department_name', 'created_at']
+
+
+class DepartmentRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Department.objects.all()
+    serializer_class = DepartmentSerializer
+    lookup_field = 'department_id'
+
+    def destroy(self, request, *args, **kwargs):
+        department = self.get_object()
+
+        if department.users.exists():
+            return Response(
+                {
+                    "message": "Cannot delete department; users are assigned to this department."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        department.status = 'INACTIVE'
+        department.save()
+        return Response(
+            {
+                "message": "Department deactivated successfully."
             },
             status=status.HTTP_200_OK
         )

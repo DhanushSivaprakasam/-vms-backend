@@ -2,7 +2,10 @@ from django.urls import path
 
 from organization.views import (
     OrganizationListCreateView,
-    OrganizationDetailView)
+    OrganizationDetailView,
+    DepartmentListCreateAPIView,
+    DepartmentRetrieveUpdateDestroyAPIView
+    )
 from accounts.views import(RoleListCreateView,RoleDetailView,UserListCreateView,UserDetailView)
 
 urlpatterns = [
@@ -42,4 +45,20 @@ urlpatterns = [
         UserDetailView.as_view(),
         name="user-detail"
     ),
+
+    #Department
+
+    path(
+        "department/",
+        DepartmentListCreateAPIView.as_view(),
+        name="department-create"
+    ),
+
+    path(
+        "department/<str:department_id>/",
+        DepartmentRetrieveUpdateDestroyAPIView.as_view(),
+        name="department-detail"
+    ),
+
+
 ]

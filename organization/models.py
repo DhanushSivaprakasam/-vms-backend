@@ -5,18 +5,18 @@ from core.models import TimeStampedModel
 
 class Organization(TimeStampedModel):
     org_id = models.CharField(
-    primary_key=True,
-    max_length=20,
-    editable=False)
+            primary_key=True,
+            max_length=20,
+            editable=False)
     org_name = models.CharField(max_length=255)
     org_code = models.CharField(max_length=100, unique=True)
     email = models.EmailField(max_length=254)
     phone = models.CharField(max_length=20)
     username= models.CharField(max_length=100, unique=False,default="")
     password = models.CharField(
-    max_length=128,
-    blank=True,
-    default="")
+            max_length=128,
+            blank=True,
+            default="")
 
     class Meta:
         db_table = 'organizations'
@@ -62,6 +62,14 @@ class Department(TimeStampedModel):
     department_name = models.CharField(max_length=255)
     department_code = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
+    status=models.CharField(
+        max_length=10,
+        choices=[
+            ('ACTIVE', 'Active'),
+            ('INACTIVE', 'Inactive'),
+        ],
+        default='ACTIVE'
+    )
     def save(self, *args, **kwargs):
      if not self.department_id:
         last_dept = (
