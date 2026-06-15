@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.filters import SearchFilter, OrderingFilter
 
 from django_filters.rest_framework import DjangoFilterBackend
-
+from django.http import Http404
 from .models import Organization ,Department
 from .serializers import OrganizationSerializer ,DepartmentSerializer
 
@@ -40,9 +40,30 @@ class OrganizationDetailView(
     serializer_class = OrganizationSerializer
     lookup_field = "org_id"
 
-    def destroy(self, request, *args, **kwargs):
 
-        instance = self.get_object()
+    def get_object(self):
+
+        try :
+            organization = Organization.objects.get(
+                org_id= self.kwargs['org_id']
+            )
+        except organization.DoesNotExist:
+            return Response(
+                {
+                    "message":"Organization with the given ID does not exist."
+                },status = status.HTTP_404_NOT_FOUND
+            )    
+
+    def destroy(self, request, *args, **kwargs):
+        
+        try :
+            instance = self.get_object()
+        except Http404:
+            return Response({
+                "message": "No organization Found"
+            }, status= status.HTTP_404_NOT_FOUND)    
+
+        
         self.perform_destroy(instance)
 
         return Response(
@@ -71,6 +92,12 @@ class DepartmentRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIVi
 
     def destroy(self, request, *args, **kwargs):
         department = self.get_object()
+
+        if department.status == "INACTIVE":
+            return Response(
+                {"message": "No department found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
         if department.users.exists():
             return Response(

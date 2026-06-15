@@ -19,11 +19,11 @@ class UserAdmin(admin.ModelAdmin):
         'employee_code', 
         'role', 
         'department', 
-        'is_active', 
+        'is_deleted', 
         'is_staff'
     )
     search_fields = ('email', 'first_name', 'last_name', 'employee_code')
-    list_filter = ('is_active', 'is_staff', 'role', 'department')
+    list_filter = ('is_deleted', 'is_staff', 'role', 'department')
     ordering = ('email',)
     readonly_fields = ('user_id', 'created_at', 'updated_at')
 
@@ -31,7 +31,7 @@ class UserAdmin(admin.ModelAdmin):
         (None, {'fields': ('email', 'password')}),
         ('Personal Info', {'fields': ('first_name', 'last_name', 'mobile_number')}),
         ('Professional Info', {'fields': ('employee_code', 'role', 'department')}),
-        ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser')}),
+        ('Permissions', {'fields': ('is_deleted', 'is_staff', 'is_superuser')}),
         ('Important Dates', {'fields': ('created_at', 'updated_at')}),
     )
 
