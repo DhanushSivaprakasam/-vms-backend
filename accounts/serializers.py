@@ -14,13 +14,13 @@ class UserSerializer(serializers.ModelSerializer):
 
     password = serializers.CharField(
         write_only=True,
-        required=True
+        required=False
     )
 
     class Meta:
         model = User
         fields = "__all__"
-        read_only_fields = ("user_id",)
+        read_only_fields = ("user_id", "organization")
 
     def create(self, validated_data):
 

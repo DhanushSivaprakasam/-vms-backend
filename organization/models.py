@@ -60,8 +60,9 @@ class Department(TimeStampedModel):
         related_name='departments'
     )
     department_name = models.CharField(max_length=255)
-    department_code = models.CharField(max_length=100, unique=True)
+    department_code = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
+    is_deleted = models.BooleanField(default=False)
     status=models.CharField(
         max_length=10,
         choices=[

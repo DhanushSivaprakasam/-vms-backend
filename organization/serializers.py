@@ -26,7 +26,8 @@ class OrganizationSerializer(serializers.ModelSerializer):
             first_name="Admin",
             last_name=organization.org_name,
             email=organization.email,
-            role=role
+            role=role,
+            organization=organization
         )
 
         user.set_password(

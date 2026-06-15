@@ -13,7 +13,7 @@ class VisitRequestAdmin(admin.ModelAdmin):
         'status', 
         'created_at'
     )
-    search_fields = ('visitor__first_name', 'visitor__last_name', 'host_user__email', 'purpose')
+    search_fields = ('visitor__name', 'host_user__email', 'purpose')
     list_filter = ('status', 'visit_date', 'created_at')
     ordering = ('-visit_date', '-created_at')
     readonly_fields = ('request_id', 'created_at', 'updated_at')

@@ -1,3 +1,4 @@
+from django.http import Http404
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -71,8 +72,13 @@ class RoleDetailView(
         )
 
     def destroy(self, request, *args, **kwargs):
-
-        instance = self.get_object()
+        
+        try :
+            instance = self.get_object()
+        except Http404:
+            return Response({
+                "message": "No role found"
+            },status=status.HTTP_404_NOT_FOUND)    
 
         self.perform_destroy(instance)
 
@@ -113,13 +119,22 @@ class UserListCreateView(
         org_id = self.kwargs["org_id"]
 
         return User.objects.filter(
-        role__organization__org_id=org_id,
-        is_active=True
-    )
+            organization__org_id=org_id,
+            is_deleted= False
+        )
 
     def perform_create(self, serializer):
 
         org_id = self.kwargs["org_id"]
+
+        try:
+            organization = Organization.objects.get(
+                org_id=org_id
+            )
+        except Organization.DoesNotExist:
+            raise ValidationError(
+                "Organization not found."
+            )
 
         role = serializer.validated_data.get(
             "role"
@@ -135,7 +150,9 @@ class UserListCreateView(
                 "Selected role does not belong to this organization."
             )
 
-        serializer.save()
+        serializer.save(
+            organization=organization
+        )
 
 
 # USER DETAIL
@@ -151,20 +168,25 @@ class UserDetailView(
         org_id = self.kwargs["org_id"]
 
         return User.objects.filter(
-            role__organization__org_id=org_id,
-            is_active=True  
+            organization__org_id=org_id,
+            is_deleted = False  
         )
 
     def destroy(self, request, *args, **kwargs):
+        try:
+            user = self.get_object()
+        except Http404:
+            return Response(
+                {"message": "No user found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
-        user = self.get_object()
-
-        user.is_active = False
+        user.is_deleted = True
         user.save()
 
         return Response(
-        {
-            "message": "User deactivated successfully"
-        },
-        status=status.HTTP_200_OK
-    )
+            {
+                "message": "User deactivated successfully"
+            },
+            status=status.HTTP_200_OK
+        )
