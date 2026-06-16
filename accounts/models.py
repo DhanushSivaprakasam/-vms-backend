@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 import uuid
+from django.utils import timezone
 
 
 class Role(models.Model):
@@ -193,11 +194,22 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['first_name', 'last_name']
+    
+    
+    # failed login attempts and account lockout fields added
+
+    failed_login_attempts = models.IntegerField(default=0)
+
+    locked_until = models.DateTimeField(
+        null=True,
+        blank=True
+    )    
 
     class Meta:
         db_table = 'users'
         verbose_name = 'User'
         verbose_name_plural = 'Users'
-    
+        
+
     def __str__(self):
         return f"{self.first_name} {self.last_name} ({self.email})"
