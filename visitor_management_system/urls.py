@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, include
 
 from organization.views import (
     OrganizationListCreateView,
@@ -10,6 +10,7 @@ from accounts.views import(RoleListCreateView,RoleDetailView,UserListCreateView,
 from visitors.views import( VisitorListCreateView , VisitorRetrieveUpdateDestroyAPIView)
 
 urlpatterns = [
+
 
     path(
         "organizations/create/",
@@ -162,5 +163,9 @@ urlpatterns = [
         VisitorRetrieveUpdateDestroyAPIView.as_view(),
         name= "visitor-delete"
 
-    )
+    ),
+    
+    path("api/auth/", include("accounts.urls")),
 ]
+
+
