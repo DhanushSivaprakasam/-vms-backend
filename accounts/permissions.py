@@ -10,11 +10,12 @@ class IsAdminRole(BasePermission):
         if not request.user.role:
             return False
 
-        if not request.user.role.role_code.startswith("ADMIN_"):
+        if request.user.role.role_name.upper() != "ADMIN":
             return False
 
-        org_id = getattr(view, 'kwargs', {}).get('org_id')
-        if org_id and getattr(request.user, 'organization', None):
-            return request.user.organization.org_id == org_id
+        org_id = view.kwargs.get("org_id")
+
+        if org_id and request.user.org_id:
+            return request.user.org_id.org_id == org_id
 
         return True
