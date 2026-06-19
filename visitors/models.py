@@ -25,8 +25,8 @@ class Visitor(TimeStampedModel):
     check_in = models.DateTimeField(null=True, blank=True)
     check_out = models.DateTimeField(null=True, blank=True)
     date = models.DateTimeField()
-    time = models.TimeField()
-    purpose = models.CharField(max_length=255)
+    Appointment_time = models.TimeField()
+    remarks = models.CharField(max_length=255)
     status = models.CharField(
         max_length=15,
         choices=[
@@ -39,7 +39,7 @@ class Visitor(TimeStampedModel):
     )
     id_proof_type = models.CharField(max_length=100)
     id_proof_number = models.CharField(max_length=100)
-    is_deleted = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     def save(self, *args, **kwargs):
         if not self.visitor_id:
 
