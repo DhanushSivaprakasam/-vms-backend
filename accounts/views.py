@@ -33,7 +33,8 @@ class RoleListCreateView(generics.ListCreateAPIView):
     ]
 
     search_fields = [
-        "role_name"
+        "role_name",
+        "role_code"
     ]
 
     ordering_fields = [
@@ -46,7 +47,7 @@ class RoleListCreateView(generics.ListCreateAPIView):
         org_id = self.kwargs["org_id"]
 
         return Role.objects.filter(
-            org_id__org_id=org_id
+            organization__org_id=org_id
         )
 
     def perform_create(self, serializer):
@@ -63,7 +64,7 @@ class RoleListCreateView(generics.ListCreateAPIView):
             )
 
         serializer.save(
-            org_id=organization
+            organization=organization
         )
 
 
@@ -80,7 +81,7 @@ class RoleDetailView(
         org_id = self.kwargs["org_id"]
 
         return Role.objects.filter(
-            org_id__org_id=org_id
+            organization__org_id=org_id
         )
 
     def destroy(self, request, *args, **kwargs):
@@ -123,7 +124,7 @@ class UserListCreateView(
         "first_name",
         "last_name",
         "email",
-        
+        "employee_code"
     ]
 
     ordering_fields = [
@@ -136,8 +137,8 @@ class UserListCreateView(
         org_id = self.kwargs["org_id"]
 
         return User.objects.filter(
-            org_id__org_id=org_id,
-            is_active = True
+            organization__org_id=org_id,
+            is_deleted= False
         )
 
     def perform_create(self, serializer):
@@ -162,13 +163,13 @@ class UserListCreateView(
                 "Role is required."
             )
 
-        if str(role.org_id_id )!= org_id:
+        if role.organization.org_id != org_id:
             raise ValidationError(
                 "Selected role does not belong to this organization."
             )
 
         serializer.save(
-            org_id=organization
+            organization=organization
         )
 
 
@@ -185,8 +186,8 @@ class UserDetailView(
         org_id = self.kwargs["org_id"]
 
         return User.objects.filter(
-            org_id__org_id=org_id,
-            is_active = True  
+            organization__org_id=org_id,
+            is_deleted = False  
         )
 
     def destroy(self, request, *args, **kwargs):
@@ -198,7 +199,7 @@ class UserDetailView(
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        user.is_active = False
+        user.is_deleted = True
         user.save()
 
         return Response(

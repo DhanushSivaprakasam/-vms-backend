@@ -7,39 +7,13 @@ from organization.views import (
     DepartmentRetrieveUpdateDestroyAPIView
     )
 
-from drf_spectacular.views import (
-    SpectacularAPIView,
-    SpectacularSwaggerView,
-    SpectacularRedocView
-)
-
-
 from accounts.views import(RoleListCreateView,RoleDetailView,UserListCreateView,UserDetailView)
 from visitors.views import( VisitorListCreateView , VisitorRetrieveUpdateDestroyAPIView)
 
-urlpatterns = [
 
+from visitors.views import (TotalVisitorsView, TotalAppointmentsView,CompletedVisitsView, MostVisitedUserView,LeastVisitedUserView,TotalUsersVisitedView)
 
-    # API Schema
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-
-    # Swagger UI
-    path(
-        'api/docs/',
-        SpectacularSwaggerView.as_view(url_name='schema'),
-        name='swagger-ui'
-    ),
-
-    # ReDoc
-    path(
-        'api/redoc/',
-        SpectacularRedocView.as_view(url_name='schema'),
-        name='redoc'
-    ),
-
-
-
-    path(
+urlpatterns=[path(
         "organizations/create/",
         OrganizationListCreateView.as_view(),
         name = "organization-create"
@@ -56,7 +30,7 @@ urlpatterns = [
         OrganizationDetailView.as_view(),
         name="organization-list"    
     ),
-    
+
     path(
         "organizations/update/<str:org_id>/",
         OrganizationDetailView.as_view(),
@@ -193,6 +167,27 @@ urlpatterns = [
     ),
     
     path("api/auth/", include("accounts.urls")),
-]
 
+
+
+    path('total-visitors/', TotalVisitorsView.as_view(), name='total-visitors'),
+    path('total-appointments/', TotalAppointmentsView.as_view(), name='total-appointments'),
+    path('completed-visits/', CompletedVisitsView.as_view(), name='completed-visits'),
+    path('most-visited-user/', MostVisitedUserView.as_view(), name='most-visited-user'),
+    path('least-visited-user/', LeastVisitedUserView.as_view(), name='least-visited-user'),
+    path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited')
+    
+    
+]
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 

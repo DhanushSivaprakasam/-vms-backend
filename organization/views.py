@@ -20,24 +20,17 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
 
     search_fields = [
         "org_name",
+        "org_code",
         "email",
         "phone"
     ]
 
     ordering_fields = [
         "org_name",
+        "org_code",
         "created_at"
     ]
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
 
-        if not serializer.is_valid():
-            print(serializer.errors)
-            return Response(serializer.errors, status=400)
-
-        self.perform_create(serializer)
-
-        return Response(serializer.data, status=201)
 
 class OrganizationDetailView(
     generics.RetrieveUpdateDestroyAPIView
@@ -87,7 +80,7 @@ class DepartmentListCreateAPIView(generics.ListCreateAPIView):
     queryset = Department.objects.all()
     serializer_class = DepartmentSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
-    filterset_fields = ['is_active']
+    filterset_fields = ['status']
     search_fields = ['department_name', 'department_code']
     ordering_fields = ['department_name', 'created_at']
 
@@ -100,7 +93,7 @@ class DepartmentRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIVi
     def destroy(self, request, *args, **kwargs):
         department = self.get_object()
 
-        if department.is_active == "False":
+        if department.status == "INACTIVE":
             return Response(
                 {"message": "No department found"},
                 status=status.HTTP_404_NOT_FOUND

@@ -1,5 +1,4 @@
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import Role, User
 
 
@@ -21,7 +20,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = "__all__"
-        read_only_fields = ("user_id", "org_id")
+        read_only_fields = ("user_id", "organization")
 
     def create(self, validated_data):
 
@@ -51,12 +50,4 @@ class UserSerializer(serializers.ModelSerializer):
         instance.save()
 
         return instance
-
-
-class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
-    username_field = "email"
     
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["email"] = serializers.CharField()
-        del self.fields["username"]

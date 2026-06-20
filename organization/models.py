@@ -9,19 +9,14 @@ class Organization(TimeStampedModel):
             max_length=20,
             editable=False)
     org_name = models.CharField(max_length=255)
+    org_code = models.CharField(max_length=100, unique=True)
     email = models.EmailField(max_length=254)
-    phone = models.CharField(max_length=20, unique= True)
+    phone = models.CharField(max_length=20)
     username= models.CharField(max_length=100, unique=False,default="")
     password = models.CharField(
             max_length=128,
-            blank=False,
-            default=""
-            )
-    confirm_password = models.CharField(
-            max_length=128,
-            blank=False,
-            default=""
-    )
+            blank=True,
+            default="")
 
     class Meta:
         db_table = 'organizations'
@@ -51,24 +46,31 @@ class Organization(TimeStampedModel):
      super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.org_name}"
+        return f"{self.org_name} ({self.org_code})"
 
 
 class Department(TimeStampedModel):
     department_id = models.CharField(
-        primary_key=True,
-        max_length=20,
-        editable=False)
+    primary_key=True,
+    max_length=20,
+    editable=False)
     org = models.ForeignKey(
         Organization, 
         on_delete=models.CASCADE, 
         related_name='departments'
     )
     department_name = models.CharField(max_length=255)
-    
+    department_code = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
-    is_active = models.BooleanField(default=True)
-    
+    is_deleted = models.BooleanField(default=False)
+    status=models.CharField(
+        max_length=10,
+        choices=[
+            ('ACTIVE', 'Active'),
+            ('INACTIVE', 'Inactive'),
+        ],
+        default='ACTIVE'
+    )
     def save(self, *args, **kwargs):
      if not self.department_id:
         last_dept = (
@@ -94,4 +96,4 @@ class Department(TimeStampedModel):
         verbose_name_plural = 'Departments'
 
     def __str__(self):
-        return f"{self.department_name}  - {self.org.org_name}"
+        return f"{self.department_name} ({self.department_code}) - {self.org.org_name}"

@@ -4,8 +4,8 @@ from .models import Role, User
 
 @admin.register(Role)
 class RoleAdmin(admin.ModelAdmin):
-    list_display = ('role_name', 'created_at')
-    search_fields = ('role_name',)
+    list_display = ('role_name', 'role_code', 'created_at')
+    search_fields = ('role_name', 'role_code')
     ordering = ('role_name',)
     readonly_fields = ('role_id', 'created_at')
 
@@ -15,22 +15,23 @@ class UserAdmin(admin.ModelAdmin):
     list_display = (
         'email', 
         'first_name', 
-        'last_name',  
+        'last_name', 
+        'employee_code', 
         'role', 
         'department', 
-        'is_active', 
-        
+        'is_deleted', 
+        'is_staff'
     )
-    search_fields = ('email', 'first_name', 'last_name',)
-    list_filter = ('is_active',  'role', 'department')
+    search_fields = ('email', 'first_name', 'last_name', 'employee_code')
+    list_filter = ('is_deleted', 'is_staff', 'role', 'department')
     ordering = ('email',)
     readonly_fields = ('user_id', 'created_at', 'updated_at')
 
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         ('Personal Info', {'fields': ('first_name', 'last_name', 'mobile_number')}),
-        ('Professional Info', {'fields': ( 'role', 'department')}),
-        ('Permissions', {'fields': ('is_active', )}),
+        ('Professional Info', {'fields': ('employee_code', 'role', 'department')}),
+        ('Permissions', {'fields': ('is_deleted', 'is_staff', 'is_superuser')}),
         ('Important Dates', {'fields': ('created_at', 'updated_at')}),
     )
 

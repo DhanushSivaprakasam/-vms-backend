@@ -1,18 +1,20 @@
 from django.db import models
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 import uuid
 from django.utils import timezone
 
 
 class Role(models.Model):
     role_id = models.CharField(primary_key=True, max_length=20, editable=False)
-    role_name = models.CharField(max_length=50, unique= True)
+    role_name = models.CharField(max_length=50)
+    role_code = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    is_deleted = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
-    org_id = models.ForeignKey(
+    organization = models.ForeignKey(
         'organization.Organization',
         on_delete=models.CASCADE,
         related_name='roles',
@@ -63,10 +65,48 @@ class Role(models.Model):
         verbose_name_plural = "Roles"
 
     def __str__(self):
-        return f"{self.role_name} ({self.role_id})"
+        return f"{self.role_name} ({self.role_code})"
 
 
- 
+
+# isactive column added 
+    is_active = models.BooleanField(
+        default=True
+    )
+    # added foreign key 
+    organization = models.ForeignKey(
+    'organization.Organization',
+    on_delete=models.CASCADE,
+    related_name='roles',
+    null=True,
+    blank=True
+)
+# created_by and updated_by added 
+    created_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='created_roles'
+    )
+
+    updated_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='updated_roles'
+    )
+    # models.py
+
+
+
+    class Meta:
+        db_table = 'roles'
+        verbose_name = 'Role'
+        verbose_name_plural = 'Roles'
+
+    def __str__(self):
+        return f"{self.role_name} ({self.role_code})"
+
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -78,25 +118,25 @@ class UserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
-    # def create_superuser(self, email, password=None, **extra_fields):
-    #     extra_fields.setdefault('is_staff', True)
-    #     extra_fields.setdefault('is_superuser', True)
-    #     extra_fields.setdefault('is_active', True)
+    def create_superuser(self, email, password=None, **extra_fields):
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault('is_active', True)
 
-    #     if extra_fields.get('is_staff') is not True:
-    #         raise ValueError('Superuser must have is_staff=True.')
-    #     if extra_fields.get('is_superuser') is not True:
-    #         raise ValueError('Superuser must have is_superuser=True.')
+        if extra_fields.get('is_staff') is not True:
+            raise ValueError('Superuser must have is_staff=True.')
+        if extra_fields.get('is_superuser') is not True:
+            raise ValueError('Superuser must have is_superuser=True.')
 
         return self.create_user(email, password, **extra_fields)
 
 
-class User(AbstractBaseUser):
+class User(AbstractBaseUser, PermissionsMixin):
     user_id = models.CharField(
     primary_key=True,
     max_length=20,
     editable=False
-    )
+)
     department = models.ForeignKey(
         'organization.Department',
         on_delete=models.SET_NULL,
@@ -111,16 +151,16 @@ class User(AbstractBaseUser):
         blank=True,
         related_name='users'
     )
-    
+    employee_code = models.CharField(max_length=50, unique=True, null=True, blank=True)
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
     email = models.EmailField(unique=True)
     mobile_number = models.CharField(max_length=20, blank=True, null=True)
-    is_active = models.BooleanField(default=True)
-    
+    is_deleted = models.BooleanField(default=False)
+    is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    org_id = models.ForeignKey(
+    organization = models.ForeignKey(
         'organization.Organization',
         on_delete=models.CASCADE,
         related_name='users',

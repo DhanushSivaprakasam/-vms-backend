@@ -29,8 +29,6 @@ INSTALLED_APPS = [
     'rest_framework',
     'django_filters',
     'rest_framework_simplejwt.token_blacklist',
-    "corsheaders",
-    'drf_spectacular',
     
     # Enterprise Modules
     'core.apps.CoreConfig',
@@ -56,7 +54,6 @@ REST_FRAMEWORK = {
         'rest_framework.pagination.PageNumberPagination',
 
     'PAGE_SIZE': 10,
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 SIMPLE_JWT = {
@@ -74,8 +71,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    "corsheaders.middleware.CorsMiddleware",
-    "django.middleware.common.CommonMiddleware"
 ]
 
 ROOT_URLCONF = 'visitor_management_system.urls'
@@ -158,25 +153,4 @@ ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
     "192.168.1.55",
-    "192.168.1.57",
-    "192.168.0.125",
-    "192.168.1.30",
 ]
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "https://your-frontend-domain.com",
-    "http://localhost:5173",
-    "http://localhost:5174"
-    
-
-
-]
-
-
-SPECTACULAR_SETTINGS = {
-    'TITLE': 'Visitor Management System API',
-    'DESCRIPTION': 'API Documentation for VMS',
-    'VERSION': '1.0.0',
-}
