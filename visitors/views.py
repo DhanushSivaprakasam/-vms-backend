@@ -4,15 +4,15 @@ from rest_framework import generics,status
 from rest_framework.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.http import Http404
+
+
 from organization.models import Organization
+
 from rest_framework.response import Response 
 
 from visits.models import VisitRequest,VisitApproval
 from django.db.models import Count
 from rest_framework.generics import GenericAPIView
-
-
-
 
 class VisitorListCreateView(generics.ListCreateAPIView):
     queryset = Visitor.objects.all()
@@ -59,6 +59,8 @@ class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
             "msg":"Visitor deleted successfully"
         }, status = 200
         )
+
+
 
 
 
