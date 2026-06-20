@@ -18,8 +18,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
 
         role = Role.objects.create(
         role_name="Admin",
-        role_code=f"ADMIN_{organization.org_code}",
-        organization=organization
+        org_id =organization
 )
 
         user = User(
@@ -27,7 +26,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             last_name=organization.org_name,
             email=organization.email,
             role=role,
-            organization=organization
+            org_id=organization
         )
 
         user.set_password(
@@ -37,8 +36,8 @@ class OrganizationSerializer(serializers.ModelSerializer):
         user.save()
 
         return organization
-
-
+   
+   
 
 
 class DepartmentSerializer(serializers.ModelSerializer):

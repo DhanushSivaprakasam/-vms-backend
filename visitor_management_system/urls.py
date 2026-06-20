@@ -7,13 +7,39 @@ from organization.views import (
     DepartmentRetrieveUpdateDestroyAPIView
     )
 
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularSwaggerView,
+    SpectacularRedocView
+)
+
+
 from accounts.views import(RoleListCreateView,RoleDetailView,UserListCreateView,UserDetailView)
 from visitors.views import( VisitorListCreateView , VisitorRetrieveUpdateDestroyAPIView)
+from visitors.views import TotalVisitorsView, TotalAppointmentsView, CompletedVisitsView, MostVisitedUserView, LeastVisitedUserView, TotalUsersVisitedView
+urlpatterns = [
 
 
-from visitors.views import (TotalVisitorsView, TotalAppointmentsView,CompletedVisitsView, MostVisitedUserView,LeastVisitedUserView,TotalUsersVisitedView)
+    # API Schema
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
 
-urlpatterns=[path(
+    # Swagger UI
+    path(
+        'api/docs/',
+        SpectacularSwaggerView.as_view(url_name='schema'),
+        name='swagger-ui'
+    ),
+
+    # ReDoc
+    path(
+        'api/redoc/',
+        SpectacularRedocView.as_view(url_name='schema'),
+        name='redoc'
+    ),
+
+
+
+    path(
         "organizations/create/",
         OrganizationListCreateView.as_view(),
         name = "organization-create"
@@ -30,7 +56,7 @@ urlpatterns=[path(
         OrganizationDetailView.as_view(),
         name="organization-list"    
     ),
-
+    
     path(
         "organizations/update/<str:org_id>/",
         OrganizationDetailView.as_view(),
@@ -167,6 +193,10 @@ urlpatterns=[path(
     ),
     
     path("api/auth/", include("accounts.urls")),
+
+
+
+
 
 
 

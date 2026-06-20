@@ -5,4 +5,5 @@ envenv/
 
 
 
-__pychache__/
+__pycache__/
+*.pyc
