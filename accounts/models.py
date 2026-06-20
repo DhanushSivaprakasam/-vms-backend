@@ -6,7 +6,7 @@ from django.utils import timezone
 
 class Role(models.Model):
     role_id = models.CharField(primary_key=True, max_length=20, editable=False)
-    role_name = models.CharField(max_length=50, unique= True)
+    role_name = models.CharField(max_length=50, )
     description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -57,10 +57,14 @@ class Role(models.Model):
 
      super().save(*args, **kwargs)
 
-    class Meta:
-        db_table = "roles"
-        verbose_name = "Role"
-        verbose_name_plural = "Roles"
+class Meta:
+    db_table = "roles"
+    constraints = [
+        models.UniqueConstraint(
+            fields=['org_id', 'role_name'],
+            name='unique_role_per_org'
+        )
+    ]
 
     def __str__(self):
         return f"{self.role_name} ({self.role_id})"
