@@ -217,7 +217,7 @@ urlpatterns = [
     path('completed-visits/', CompletedVisitsView.as_view(), name='completed-visits'),
     path('most-visited-user/', MostVisitedUserView.as_view(), name='most-visited-user'),
     path('least-visited-user/', LeastVisitedUserView.as_view(), name='least-visited-user'),
-    path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited')
+    path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited'),
     
     
 
