@@ -33,7 +33,7 @@ class Migration(migrations.Migration):
                 ('status', models.CharField(choices=[('Appointed', 'Appointed'), ('Rescheduled', 'Rescheduled'), ('Pending', 'Pending'), ('Onboard', 'Onboard'), ('Complete', 'Complete')], max_length=15)),
                 ('id_proof_type', models.CharField(max_length=100)),
                 ('id_proof_number', models.CharField(max_length=100)),
-                ('is_deleted', models.BooleanField(default=False)),
+                ('is_active', models.BooleanField(default=True)),
                 ('org', models.ForeignKey(editable=False, on_delete=django.db.models.deletion.CASCADE, to='organization.organization')),
                 ('to_meet', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],

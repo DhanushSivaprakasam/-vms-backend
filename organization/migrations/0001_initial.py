@@ -19,7 +19,7 @@ class Migration(migrations.Migration):
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('org_id', models.CharField(editable=False, max_length=20, primary_key=True, serialize=False)),
                 ('org_name', models.CharField(max_length=255)),
-                ('org_code', models.CharField(max_length=100, unique=True)),
+                
                 ('email', models.EmailField(max_length=254)),
                 ('phone', models.CharField(max_length=20)),
                 ('username', models.CharField(default='', max_length=100)),
@@ -38,9 +38,9 @@ class Migration(migrations.Migration):
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('department_id', models.CharField(editable=False, max_length=20, primary_key=True, serialize=False)),
                 ('department_name', models.CharField(max_length=255)),
-                ('department_code', models.CharField(max_length=100)),
+                
                 ('description', models.TextField(blank=True, null=True)),
-                ('is_deleted', models.BooleanField(default=False)),
+                ('is_active', models.BooleanField(default=True)),
                 ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive')], default='ACTIVE', max_length=10)),
                 ('org', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='departments', to='organization.organization')),
             ],

@@ -115,7 +115,7 @@ class UserListCreateView(
     serializer_class = UserSerializer
 
     filter_backends = [
-        SearchFilter,
+        SearchFilter,          
         OrderingFilter
     ]
 

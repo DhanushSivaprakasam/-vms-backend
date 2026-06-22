@@ -37,7 +37,7 @@ class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
     def get_queryset(self):
         return Visitor.objects.filter( 
              org__org_id=self.kwargs["org_id"],
-              is_deleted=False 
+              is_active=True 
         )
 
     def destroy(self,request,*args,**kwargs):
@@ -52,7 +52,7 @@ class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
 
         if visitor.status == "Onboard":
             raise  ValidationError("cannot delete visitor")
-        visitor.is_deleted = True 
+        visitor.is_active = True 
         visitor.save()
 
         return Response({
