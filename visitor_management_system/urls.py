@@ -1,4 +1,7 @@
 from django.urls import path, include
+from rest_framework import permissions
+from drf_yasg.views import get_schema_view
+from drf_yasg import openapi
 
 from organization.views import (
     OrganizationListCreateView,
@@ -17,6 +20,22 @@ from drf_spectacular.views import (
 from accounts.views import(RoleListCreateView,RoleDetailView,UserListCreateView,UserDetailView)
 from visitors.views import( VisitorListCreateView , VisitorRetrieveUpdateDestroyAPIView)
 from visitors.views import TotalVisitorsView, TotalAppointmentsView, CompletedVisitsView, MostVisitedUserView, LeastVisitedUserView, TotalUsersVisitedView
+
+
+from visitors.export_views import *
+
+
+
+schema_view = get_schema_view(
+    openapi.Info(
+        title="Visitor Management System API",
+        default_version="v1",
+        description="VMS API Documentation",
+    ),
+    public=True,
+    permission_classes=[permissions.AllowAny],
+)
+
 urlpatterns = [
 
 
@@ -193,13 +212,6 @@ urlpatterns = [
     ),
     
     path("api/auth/", include("accounts.urls")),
-
-
-
-
-
-
-
     path('total-visitors/', TotalVisitorsView.as_view(), name='total-visitors'),
     path('total-appointments/', TotalAppointmentsView.as_view(), name='total-appointments'),
     path('completed-visits/', CompletedVisitsView.as_view(), name='completed-visits'),
@@ -208,16 +220,25 @@ urlpatterns = [
     path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited')
     
     
-]
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
 
+# visitor
+    # TODAY
+    path("reports/today/pdf/", TodayPDFReportAPIView.as_view()),
+    path("reports/today/csv/", TodayCSVReportAPIView.as_view()),
+    path("reports/today/excel/", TodayExcelReportAPIView.as_view()),
+
+    # WEEK
+    path("reports/week/pdf/", WeekPDFReportAPIView.as_view()),
+    path("reports/week/csv/", WeekCSVReportAPIView.as_view()),
+    path("reports/week/excel/", WeekExcelReportAPIView.as_view()),
+
+    # MONTH
+    path("reports/month/pdf/", MonthPDFReportAPIView.as_view()),
+    path("reports/month/csv/", MonthCSVReportAPIView.as_view()),
+    path("reports/month/excel/", MonthExcelReportAPIView.as_view()),
+
+    # YEAR
+    path("reports/year/pdf/", YearPDFReportAPIView.as_view()),
+    path("reports/year/csv/", YearCSVReportAPIView.as_view()),
+    path("reports/year/excel/", YearExcelReportAPIView.as_view()),
+]

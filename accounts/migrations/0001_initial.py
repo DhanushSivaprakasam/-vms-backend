@@ -22,13 +22,13 @@ class Migration(migrations.Migration):
                 ('last_login', models.DateTimeField(blank=True, null=True, verbose_name='last login')),
                 ('is_superuser', models.BooleanField(default=False, help_text='Designates that this user has all permissions without explicitly assigning them.', verbose_name='superuser status')),
                 ('user_id', models.CharField(editable=False, max_length=20, primary_key=True, serialize=False)),
-                ('employee_code', models.CharField(blank=True, max_length=50, null=True, unique=True)),
+               
                 ('first_name', models.CharField(max_length=150)),
                 ('last_name', models.CharField(max_length=150)),
                 ('email', models.EmailField(max_length=254, unique=True)),
                 ('mobile_number', models.CharField(blank=True, max_length=20, null=True)),
-                ('is_deleted', models.BooleanField(default=False)),
-                ('is_staff', models.BooleanField(default=False)),
+                ('is_active', models.BooleanField(default=True)),
+               
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('failed_login_attempts', models.IntegerField(default=0)),
@@ -49,11 +49,11 @@ class Migration(migrations.Migration):
             fields=[
                 ('role_id', models.CharField(editable=False, max_length=20, primary_key=True, serialize=False)),
                 ('role_name', models.CharField(max_length=50)),
-                ('role_code', models.CharField(max_length=50, unique=True)),
+                
                 ('description', models.TextField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('is_deleted', models.BooleanField(default=False)),
+               
                 ('is_active', models.BooleanField(default=True)),
                 ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_roles', to=settings.AUTH_USER_MODEL)),
                 ('organization', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='roles', to='organization.organization')),

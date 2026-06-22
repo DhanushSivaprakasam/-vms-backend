@@ -6,11 +6,11 @@ from django.utils import timezone
 
 class Role(models.Model):
     role_id = models.CharField(primary_key=True, max_length=20, editable=False)
-    role_name = models.CharField(max_length=50, )
+    role_name = models.CharField(max_length=50,unique=True)
     description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    is_active = models.BooleanField(default=True)
+    
 
     org_id = models.ForeignKey(
         'organization.Organization',
@@ -32,6 +32,10 @@ class Role(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         related_name='updated_roles'
+    )
+    # isactive column added 
+    is_active = models.BooleanField(
+        default=True
     )
 
     def save(self, *args, **kwargs):
@@ -121,7 +125,6 @@ class User(AbstractBaseUser):
     email = models.EmailField(unique=True)
     mobile_number = models.CharField(max_length=20, blank=True, null=True)
     is_active = models.BooleanField(default=True)
-    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     org_id = models.ForeignKey(
@@ -160,7 +163,7 @@ class User(AbstractBaseUser):
     REQUIRED_FIELDS = ['first_name', 'last_name']
     
     
-    # failed login attempts and account lockout fields added
+    # failed login attempts65 and account lockout fields added
 
     failed_login_attempts = models.IntegerField(default=0)
 

@@ -42,35 +42,30 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
 class OrganizationDetailView(
     generics.RetrieveUpdateDestroyAPIView
 ):
-
     queryset = Organization.objects.all()
     serializer_class = OrganizationSerializer
     lookup_field = "org_id"
 
-
     def get_object(self):
-
-        try :
-            organization = Organization.objects.get(
-                org_id= self.kwargs['org_id']
+        try:
+            return Organization.objects.get(
+                org_id=self.kwargs["org_id"]
             )
-        except organization.DoesNotExist:
-            return Response(
-                {
-                    "message":"Organization with the given ID does not exist."
-                },status = status.HTTP_404_NOT_FOUND
-            )    
+        except Organization.DoesNotExist:
+            raise Http404
 
     def destroy(self, request, *args, **kwargs):
-        
-        try :
+
+        try:
             instance = self.get_object()
         except Http404:
-            return Response({
-                "message": "No organization Found"
-            }, status= status.HTTP_404_NOT_FOUND)    
+            return Response(
+                {
+                    "message": "No organization found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
 
-        
         self.perform_destroy(instance)
 
         return Response(
@@ -79,7 +74,6 @@ class OrganizationDetailView(
             },
             status=status.HTTP_200_OK
         )
-
 
 
 
