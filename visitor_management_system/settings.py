@@ -26,7 +26,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-     "django_extensions",
+    'django_extensions',
     'rest_framework',
     'django_filters',
     'rest_framework_simplejwt.token_blacklist',
@@ -183,3 +183,59 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'API Documentation for VMS',
     'VERSION': '1.0.0',
 }
+
+
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Visitor Management System API',
+    'DESCRIPTION': 'API Documentation for VMS',
+    'VERSION': '1.0.0',
+}
+
+
+
+# Redis Cache (for OTP storage)
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "CONNECTION_POOL_KWARGS": {
+                "health_check_interval": 0
+            },
+            "REDIS_CLIENT_KWARGS": {
+                "health_check_interval": 0
+            }
+        }
+    }
+}
+# CACHES = {
+#     "default": {
+#         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+#     }
+# }
+
+# # Email SMTP (Gmail)
+# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# EMAIL_HOST = 'smtp.gmail.com'
+# EMAIL_PORT = 587
+# EMAIL_USE_TLS = True
+# EMAIL_HOST_USER = 'sathyavinayagam3077@gmail.com'        # ← put your Gmail here
+# EMAIL_HOST_PASSWORD = 'qgrd sxfi ijrt dqpj'                      # ← put your Gmail App Password here
+# DEFAULT_FROM_EMAIL = 'sathyavinayagam3077@gmail.com'     # ← same Gmail
+# # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+
+# Email SMTP (Gmail)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'sathyavinayagam3077@gmail.com'        # ← put your Gmail here
+EMAIL_HOST_PASSWORD = 'qgrd sxfi ijrt dqpj'              # ← put your Gmail App Password here
+DEFAULT_FROM_EMAIL = 'sathyavinayagam3077@gmail.com'     # ← same Gmail
+# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+# OTP Expiry
+OTP_EXPIRY_SECONDS = 300  # 5 minutes
