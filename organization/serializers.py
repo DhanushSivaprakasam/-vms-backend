@@ -3,7 +3,7 @@ from rest_framework import serializers
 import organization
 from .models import Organization , Department
 from accounts.models import Role, User
-
+from django.db import transaction
 
 class OrganizationSerializer(serializers.ModelSerializer):
 
@@ -12,6 +12,8 @@ class OrganizationSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ("org_id",)
 
+
+    @transaction.atomic
     def create(self, validated_data):
         print("INSIDE SERIALIZER CREATE")
         organization = Organization.objects.create(
