@@ -50,6 +50,9 @@ class Role(models.Model):
             last_num = int(
                 last_role.role_id.replace("ROLE", "")
             )
+            new_num = last_num + 1
+        else:
+            new_num = 1
 
         self.role_id = f"ROLE{new_num:04d}"
         super().save(*args, **kwargs)
