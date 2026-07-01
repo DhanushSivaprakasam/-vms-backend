@@ -159,11 +159,6 @@ class Appointment(models.Model):
         default="pending"
     )
 
-    created_by = models.ForeignKey(
-        User,
-        on_delete=models.PROTECT,
-        related_name="created_appointments"
-    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

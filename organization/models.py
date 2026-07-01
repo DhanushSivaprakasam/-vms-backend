@@ -6,7 +6,7 @@ from core.models import TimeStampedModel
 class Organization(TimeStampedModel):
     org_id = models.CharField(
             primary_key=True,
-            max_length=20,
+            max_length=20, 
             editable=False)
     org_name = models.CharField(max_length=255)
     email = models.EmailField(max_length=254)

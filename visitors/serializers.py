@@ -20,8 +20,11 @@ class VisitSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = (
             "visitor_id",
+            "approval_code",
             "approval_status",
-            "org_id"
+            "org_id",
+            "check_in",
+            "check_out",
         )
         
     def validate(self, attrs):
