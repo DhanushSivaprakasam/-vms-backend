@@ -195,6 +195,21 @@ SPECTACULAR_SETTINGS = {
 
 
 # Redis Cache (for OTP storage)
+#Email settings for notification
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+
+EMAIL_HOST_USER = "vigneshsiva9168@gmail.com"
+EMAIL_HOST_PASSWORD = "nbxzrmzkypoczohd"
+
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+
+
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
@@ -239,3 +254,7 @@ DEFAULT_FROM_EMAIL = 'sathyavinayagam3077@gmail.com'     # ← same Gmail
 
 # OTP Expiry
 OTP_EXPIRY_SECONDS = 300  # 5 minutes
+        },
+    }
+}
+

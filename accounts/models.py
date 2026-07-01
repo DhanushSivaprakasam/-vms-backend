@@ -6,7 +6,7 @@ from django.utils import timezone
 
 class Role(models.Model):
     role_id = models.CharField(primary_key=True, max_length=20, editable=False)
-    role_name = models.CharField(max_length=50,unique=True)
+    role_name = models.CharField(max_length=50)
     description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -50,9 +50,6 @@ class Role(models.Model):
             last_num = int(
                 last_role.role_id.replace("ROLE", "")
             )
-            new_num = last_num + 1
-        else:
-            new_num = 1
 
         self.role_id = f"ROLE{new_num:04d}"
         super().save(*args, **kwargs)

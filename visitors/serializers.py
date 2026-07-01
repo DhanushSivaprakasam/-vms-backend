@@ -5,11 +5,45 @@ from .models import Visitor
 
 
 class VisitSerializer(serializers.ModelSerializer):
+    appointment_date = serializers.DateField(
+        required=False,
+        write_only=True
+    )
+
+    appointment_time = serializers.TimeField(
+        required=False,
+        write_only=True
+    )
 
     class Meta:
         model = Visitor
         fields = "__all__"
         read_only_fields = (
             "visitor_id",
+            "approval_status",
+            "org_id"
         )
         
+    def validate(self, attrs):
+        registration_type = attrs.get("registration_type")
+
+        if registration_type == "appointment":
+            if not attrs.get("appointment_date"):
+                raise serializers.ValidationError(
+                    {"appointment_date": "This field is required."}
+                )
+
+            if not attrs.get("appointment_time"):
+                raise serializers.ValidationError(
+                    {"appointment_time": "This field is required."}
+                )
+
+        return attrs    
+    
+
+
+class AppointmentApprovalSerializer(serializers.Serializer):
+
+    status = serializers.ChoiceField(
+        choices=["pending","approved", "rejected","completed"]
+    )
