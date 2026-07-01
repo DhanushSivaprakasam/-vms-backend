@@ -39,16 +39,13 @@ class Role(models.Model):
     )
 
     def save(self, *args, **kwargs):
-
-     if not self.role_id:
-
-        last_role = (
+        if not self.role_id:
+            last_role = (
             Role.objects
             .filter(role_id__startswith="ROLE")
             .order_by("-role_id")
             .first()
-        )
-
+            )
         if last_role:
             last_num = int(
                 last_role.role_id.replace("ROLE", "")
@@ -58,17 +55,16 @@ class Role(models.Model):
             new_num = 1
 
         self.role_id = f"ROLE{new_num:04d}"
+        super().save(*args, **kwargs)
 
-     super().save(*args, **kwargs)
-
-class Meta:
-    db_table = "roles"
-    constraints = [
-        models.UniqueConstraint(
-            fields=['org_id', 'role_name'],
-            name='unique_role_per_org'
-        )
-    ]
+    class Meta:
+        db_table = "roles"
+        constraints = [
+            models.UniqueConstraint(
+                fields=['org_id', 'role_name'],
+                name='unique_role_per_org'
+            )
+        ]
 
     def __str__(self):
         return f"{self.role_name} ({self.role_id})"
@@ -134,27 +130,27 @@ class User(AbstractBaseUser):
         null=False
     )
     def save(self, *args, **kwargs):
-
-     if not self.user_id:
-
-        last_user = (
+        
+        if not self.user_id:
+            
+            last_user = (
             User.objects
             .filter(user_id__startswith="USER")
             .order_by("-user_id")
             .first()
-        )
-
-        if last_user:
-            last_number = int(
-                last_user.user_id.replace("USER", "")
             )
-            new_number = last_number + 1
-        else:
-            new_number = 1
 
-        self.user_id = f"USER{new_number:04d}"
+            if last_user:
+                last_number = int(
+                    last_user.user_id.replace("USER", "")
+                )
+                new_number = last_number + 1
+            else:
+                new_number = 1
 
-     super().save(*args, **kwargs)
+            self.user_id = f"USER{new_number:04d}"
+
+        super().save(*args, **kwargs)
 
 
     objects = UserManager()

@@ -5,6 +5,7 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.contrib.auth import authenticate
 from rest_framework import serializers
@@ -15,7 +16,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import BasePermission
 from .permissions import IsAdminRole
-
+from .utils import generate_otp, save_otp, verify_otp, send_otp_email
 
 from .models import Role, User
 from .serializers import RoleSerializer, UserSerializer
@@ -220,7 +221,8 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
     username_field = "email"
-
+    
+    
     def validate(self, attrs):
 
         email = attrs.get("email")
@@ -285,69 +287,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 class LoginView(TokenObtainPairView):
     serializer_class = EmailTokenObtainPairSerializer
     
-    # def validate(self, attrs):
-
-    #     email = attrs.get("email")
-    #     password = attrs.get("password")
-
-    #     try:
-    #         user = User.objects.get(email=email)
-    #     except User.DoesNotExist:
-    #         raise serializers.ValidationError(
-    #             {"email": "Invalid email address"}
-    #         )
-
-    #     # Account locked check
-    #     if user.locked_until and user.locked_until > timezone.now():
-    #         raise serializers.ValidationError(
-    #             {
-    #                 "detail":
-    #                 f"Account locked. Try again after {user.locked_until}"
-    #             }
-    #         )
-
-    #     # Wrong password
-    #     if not user.check_password(password):
-
-    #         user.failed_login_attempts += 1
-
-    #         if user.failed_login_attempts >= 5:
-    #             user.locked_until = (
-    #                 timezone.now() + timedelta(minutes=5)
-    #             )
-
-    #             user.failed_login_attempts = 0
-
-    #             user.save()
-
-    #             raise serializers.ValidationError(
-    #                 {
-    #                     "detail":
-    #                     "Account locked for 5 minutes due to multiple failed login attempts."
-    #                 }
-    #             )
-
-    #         user.save()
-
-    #         raise serializers.ValidationError(
-    #             {
-    #                 "password":
-    #                 f"Invalid password. Attempt {user.failed_login_attempts}/5"
-    #             }
-    #         )
-
-    #     # Successful login
-    #     user.failed_login_attempts = 0
-    #     user.locked_until = None
-    #     user.save()
-
-    #     data = super().validate(attrs)
-
-    #     data["user_id"] = user.user_id
-    #     data["email"] = user.email
-
-    #     return data
-
+    
 class UnlockUserView(APIView):
 
     permission_classes = [IsAuthenticated]
@@ -385,12 +325,12 @@ class ChangePasswordView(APIView):
 
         user = request.user
 
-        old_password = request.data.get("old_password")
+        current_password = request.data.get("current_password")
         new_password = request.data.get("new_password")
 
-        if not user.check_password(old_password):
+        if not user.check_password(current_password):
             return Response(
-                {"error": "Old password is incorrect"},
+                {"error": "current password is incorrect"},
                 status=400
             )
 
@@ -410,53 +350,65 @@ class ForgotPasswordView(APIView):
         email = request.data.get("email")
 
         try:
-            User.objects.get(email=email)
-
-            return Response(
-                {
-                    "message": "Password reset request accepted"
-                },
-                status=200
-            )
-
+            user = User.objects.get(email=email)
         except User.DoesNotExist:
-
             return Response(
-                {
-                    "error": "Email not found"
-                },
-                status=404
+                {"error": "Email not found"},
+                status=status.HTTP_404_NOT_FOUND
             )
 
+        otp = generate_otp()
+        save_otp(email, otp)
+        send_otp_email(user.email, otp)  # ← DB la irukka user email ku போகும்
 
+        return Response(
+            {"message": "OTP sent to your registered email."},
+            status=status.HTTP_200_OK
+        )
+        
+        
 class ResetPasswordView(APIView):
 
     def post(self, request):
 
         email = request.data.get("email")
+        otp = request.data.get("otp")
         new_password = request.data.get("new_password")
+        confirm_password = request.data.get("confirm_password")
+
+        if not email or not otp or not new_password or not confirm_password:
+            return Response(
+                {"error": "email, otp, new_password and confirm_password are required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if new_password != confirm_password:
+            return Response(
+                {"error": "Passwords do not match"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not verify_otp(email, otp):
+            return Response(
+                {"error": "Invalid or expired OTP"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         try:
             user = User.objects.get(email=email)
-
-            user.set_password(new_password)
-            user.save()
-
-            return Response(
-                {
-                    "message": "Password reset successful"
-                },
-                status=200
-            )
-
         except User.DoesNotExist:
-
             return Response(
-                {
-                    "error": "Email not found"
-                },
-                status=404
+                {"error": "Email not found"},
+                status=status.HTTP_404_NOT_FOUND
             )
+
+        user.set_password(new_password)
+        user.save()
+
+        return Response(
+            {"message": "Password reset successful"},
+            status=status.HTTP_200_OK
+        )
      
             
                                
