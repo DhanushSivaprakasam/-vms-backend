@@ -254,7 +254,4 @@ DEFAULT_FROM_EMAIL = 'sathyavinayagam3077@gmail.com'     # ← same Gmail
 
 # OTP Expiry
 OTP_EXPIRY_SECONDS = 300  # 5 minutes
-        },
-    }
-}
 
