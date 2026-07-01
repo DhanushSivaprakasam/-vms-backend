@@ -8,7 +8,7 @@ if defined _OLD_CODEPAGE (
     "%SystemRoot%\System32\chcp.com" 65001 > nul
 )
 
-set "VIRTUAL_ENV=C:\Users\NANDHINI K\OneDrive\Documents\GitHub\vms-backend\venv"
+set "VIRTUAL_ENV=C:\Users\admin\Documents\GitHub\vms\venv"
 
 if not defined PROMPT set PROMPT=$P$G
 

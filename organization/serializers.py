@@ -13,7 +13,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
         read_only_fields = ("org_id",)
 
     def create(self, validated_data):
-
+        print("INSIDE SERIALIZER CREATE")
         organization = Organization.objects.create(
             **validated_data
         )

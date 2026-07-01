@@ -7,13 +7,13 @@ class VisitorAdmin(admin.ModelAdmin):
     list_display = (
         'visitor_id',
         'name', 
-        'mobile_number', 
-        'to_meet',
-        'status',
+        'mobile', 
+        'host',
+        'approval_status',
         'created_at'
     )
-    search_fields = ('visitor_id', 'name', 'mobile_number', 'purpose')
-    list_filter = ('status', 'created_at')
+    search_fields = ('visitor_id', 'name', 'mobile', 'purpose')
+    list_filter = ('approval_status', 'created_at')
     ordering = ('visitor_id',)
     readonly_fields = ('visitor_id', 'created_at', 'updated_at')
 

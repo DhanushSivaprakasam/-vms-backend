@@ -29,11 +29,15 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
         "created_at"
     ]
     def create(self, request, *args, **kwargs):
+        print("CREATE API HIT")
+
         serializer = self.get_serializer(data=request.data)
 
         if not serializer.is_valid():
             print(serializer.errors)
             return Response(serializer.errors, status=400)
+        
+        print("SAVING...")
 
         self.perform_create(serializer)
 
