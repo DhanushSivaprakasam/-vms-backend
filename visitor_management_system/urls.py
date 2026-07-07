@@ -14,8 +14,39 @@ from visitors.views import (
     TotalVisitorsView,
     AppointmentApprovalAPIView,
     CheckInAPIView,
-    CheckOutAPIView
+    CheckOutAPIView,
+    TotalAppointmentsView,
+    CompletedVisitsView,
+    MostVisitedUserView,
+    LeastVisitedUserView,
+    TotalUsersVisitedView,
+
+    ReportSearchAPIView,
+    ReportTypeAPIView,
+    DepartmentReportAPIView,
+    DateRangeReportAPIView,
+    VisitorStatusAPIView
+
+    
 )
+from visitors.export_views import (
+    TodayPDFReportAPIView,
+    TodayCSVReportAPIView,
+    TodayExcelReportAPIView,
+
+    WeekPDFReportAPIView,
+    WeekCSVReportAPIView,
+    WeekExcelReportAPIView,
+
+    MonthPDFReportAPIView,
+    MonthCSVReportAPIView,
+    MonthExcelReportAPIView,
+
+    YearPDFReportAPIView,
+    YearCSVReportAPIView,
+    YearExcelReportAPIView,
+)
+
 
 urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
@@ -174,6 +205,11 @@ urlpatterns = [
         name= "visitor-delete"
 
     ),
+
+#EXPORTS BUTTON
+
+
+    
     #appoinment
     path(
         "appointments/<str:appointment_id>/<str:action>/",
@@ -199,11 +235,131 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
 
     #KPI 
+    # path(
+    #     "kpi/<str:org_id>/",
+    #     TotalVisitorsView.as_view(),
+    #     name="total-visitors"
+    # ),
+
+    path('total-visitors/', TotalVisitorsView.as_view(), name='total-visitors'),
+    path('total-appointments/', TotalAppointmentsView.as_view(), name='total-appointments'),
+    path('completed-visits/', CompletedVisitsView.as_view(), name='completed-visits'),
+    path('most-visited-user/', MostVisitedUserView.as_view(), name='most-visited-user'),
+    path('least-visited-user/', LeastVisitedUserView.as_view(), name='least-visited-user'),
+    path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited'),
+
+    #reports 
+
+    # Report filter endpoints
+   path(
+        "reports/filter/search/",
+        ReportSearchAPIView.as_view(),
+        name="report-search",
+    ),
     path(
-        "kpi/<str:org_id>/",
-        TotalVisitorsView.as_view(),
-        name="total-visitors"
-    )
+        "reports/filter/report-type/",
+        ReportTypeAPIView.as_view(),
+        name="report-type",
+    ),
+    path(
+        "reports/filter/department/",
+        DepartmentReportAPIView.as_view(),
+        name="department-report",
+    ),
+    path(
+        "reports/filter/date-range/",
+        DateRangeReportAPIView.as_view(),
+        name="report-date-range",
+    ),
+    path(
+        "reports/filter/status/",
+        VisitorStatusAPIView.as_view(),
+        name="visitor-status",
+    ),
+    
+    #Export endpoints for reports
+
+# ---------------- TODAY ----------------
+    path(
+        "export-pdf/today/",
+        TodayPDFReportAPIView.as_view(),
+        name="visitor-export-pdf-today",
+    ),
+    path(
+        "export-csv/today/",
+        TodayCSVReportAPIView.as_view(),
+        name="visitor-export-csv-today",
+    ),
+    path(
+        "export-excel/today/",
+        TodayExcelReportAPIView.as_view(),
+        name="visitor-export-excel-today",
+    ),
+
+    # ---------------- WEEK ----------------
+    path(
+        "export-pdf/week/",
+        WeekPDFReportAPIView.as_view(),
+        name="visitor-export-pdf-week",
+    ),
+    path(
+        "export-csv/week/",
+        WeekCSVReportAPIView.as_view(),
+        name="visitor-export-csv-week",
+    ),
+    path(
+        "export-excel/week/",
+        WeekExcelReportAPIView.as_view(),
+        name="visitor-export-excel-week",
+    ),
+
+    # ---------------- MONTH ----------------
+    path(
+        "export-pdf/month/",
+        MonthPDFReportAPIView.as_view(),
+        name="visitor-export-pdf-month",
+    ),
+    path(
+        "export-csv/month/",
+        MonthCSVReportAPIView.as_view(),
+        name="visitor-export-csv-month",
+    ),
+    path(
+        "export-excel/month/",
+        MonthExcelReportAPIView.as_view(),
+        name="visitor-export-excel-month",
+    ),
+
+    # ---------------- YEAR ----------------
+    path(
+        "export-pdf/year/",
+        YearPDFReportAPIView.as_view(),
+        name="visitor-export-pdf-year",
+    ),
+    path(
+        "export-csv/year/",
+        YearCSVReportAPIView.as_view(),
+        name="visitor-export-csv-year",
+    ),
+    path(
+        "export-excel/year/",
+        YearExcelReportAPIView.as_view(),
+        name="visitor-export-excel-year",
+    ),
 ]
 
 
+
+
+    
+    
+
+
+
+
+
+
+
+
+
+    

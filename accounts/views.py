@@ -217,6 +217,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         token["email"] = user.email
         token["user_id"] = user.user_id
+        token["org_id"] = user.org_id.org_id 
 
         return token
 
@@ -280,6 +281,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         data["user_id"] = user.user_id
         data["email"] = user.email
+        data["org_id"] = user.org_id.org_id
 
         return data
 
