@@ -38,7 +38,7 @@ class VisitorService:
                 appointment_date=appointment_date,
                 appointment_time=appointment_time,
                 purpose=visitor.purpose,
-                created_by=created_by
+                # created_by=created_by
             )
 
             EmailService.send_pending_email(visitor)

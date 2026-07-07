@@ -160,9 +160,11 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "192.168.1.55",
     "192.168.1.57",
-    "192.168.0.125",
-    "192.168.1.30",
+    "192.168.29.173",
+    "192.168.1.33",
     "192.168.1.42",
+    "192.168.1.84"
+
 
 ]
 
@@ -171,8 +173,10 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:3000",
     "https://your-frontend-domain.com",
     "http://localhost:5173",
-    "http://localhost:5174"
-    
+    "http://localhost:5176",
+    "http://localhost:5175",
+    "http://localhost:5177",
+    "http://localhost:5174",
 
 
 ]

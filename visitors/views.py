@@ -4,6 +4,9 @@ from rest_framework import generics,status
 from rest_framework.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.http import Http404
+from django.db.models import Q
+from rest_framework.views import APIView
+from datetime import date, timedelta
 
 
 from organization.models import Organization
@@ -12,6 +15,7 @@ from rest_framework.response import Response
 
 from visits.models import VisitRequest,VisitApproval
 from django.db.models import Count
+from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.generics import GenericAPIView
 from rest_framework.views import APIView
 from .services.visitor_service import VisitorService 
@@ -233,3 +237,178 @@ class TotalUsersVisitedView(APIView):
     def get(self, request):
         total = Visitor.objects.values('host').distinct().count()
         return Response({'total_users_visited': total})
+    
+
+# REPORTS FILTER
+
+#report
+class ReportSearchAPIView(APIView):
+
+    @extend_schema(
+        summary="Search Visitors",
+        description="Search visitors by name, mobile, organization, or security permission.",
+        parameters=[
+            OpenApiParameter(
+                name="search",
+                description="Search by name, mobile, organization ID, or security permission",
+                required=False,
+                type=str,
+            ),
+        ],
+        responses={200: VisitSerializer(many=True)},
+    )
+
+    def get(self, request):
+        search = request.GET.get("search")
+
+        queryset = Visitor.objects.all()
+
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search) |
+                Q(mobile=search) |
+                Q(org_id=search) | 
+                Q(security_permission__icontains=search) 
+            )
+
+        serializer = VisitSerializer(queryset, many=True)
+        return Response(serializer.data)
+    
+class ReportTypeAPIView(APIView):
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="reporttype",
+                description="Filter by yearly,monthly,weekly & daily",
+                required=False,
+                location=OpenApiParameter.QUERY,
+                type=str
+            )
+        ]
+    )
+
+    def get(self, request):
+        report_type = request.GET.get("report_type")
+
+        queryset = Visitor.objects.all()
+
+        today = date.today()
+
+        if report_type == "daily":
+            queryset = queryset.filter(created_at__date=today)
+
+        elif report_type == "weekly":
+            queryset = queryset.filter(
+                created_at__date__gte=today - timedelta(days=7)
+            )
+
+        elif report_type == "monthly":
+            queryset = queryset.filter(
+                created_at__month=today.month,
+                created_at__year=today.year
+            )
+
+        elif report_type == "yearly":
+            queryset = queryset.filter(
+                created_at__year=today.year
+            )
+
+        serializer = VisitSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+class DepartmentReportAPIView(APIView):
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="department",
+                description="Filter by department",
+                required=False,
+                location=OpenApiParameter.QUERY,
+                type=str
+            )
+        ]
+    )
+
+    def get(self, request):
+        department = request.GET.get("department")
+
+        queryset = Visitor.objects.all()
+
+        if department:
+            queryset = queryset.filter(
+                department__department_name__iexact=department
+            )
+
+        serializer = VisitSerializer(queryset, many=True)
+        return Response(serializer.data)
+    
+class DateRangeReportAPIView(APIView):
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="daterange",
+                description="Filter by from & to,from only, to only",
+                required=False,
+                location=OpenApiParameter.QUERY,
+                type=date
+            )
+        ]
+    )
+
+    def get(self, request):
+        from_date = request.GET.get("from_date")
+        to_date = request.GET.get("to_date")
+
+        queryset = Visitor.objects.all()
+
+        if from_date and to_date:
+            queryset = queryset.filter(
+                created_at__date__range=[from_date, to_date]
+            )
+
+        elif from_date:
+            queryset = queryset.filter(
+                created_at__date__gte=from_date
+            )
+
+        elif to_date:
+            queryset = queryset.filter(
+                created_at__date__lte=to_date
+            )
+
+        serializer = VisitSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class VisitorStatusAPIView(APIView):
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="status",
+                description="Filter by status",
+                required=False,
+                location=OpenApiParameter.QUERY,
+                type=str
+            )
+        ]
+    )
+
+    def get(self, request):
+        status_name = request.GET.get("status")
+
+        if not status_name:
+            return Response(
+                {"error": "status query parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        queryset = Visitor.objects.filter(approval_status__iexact=status_name)
+
+        serializer = VisitSerializer(queryset, many=True)
+
+        return Response(
+            {
+                "count": queryset.count(),
+                "results": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
