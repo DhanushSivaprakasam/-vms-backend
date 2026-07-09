@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Notification, NotificationTemplate, NotificationLog
+from .models import Notification, NotificationTemplate, NotificationLog, NotificationPreference
 
 
 @admin.register(Notification)
@@ -26,3 +26,15 @@ class NotificationLogAdmin(admin.ModelAdmin):
     list_filter = ('status', 'sent_at')
     ordering = ('-sent_at',)
     readonly_fields = ('log_id', 'sent_at')
+
+
+@admin.register(NotificationPreference)
+class NotificationPreferenceAdmin(admin.ModelAdmin):
+    list_display = (
+        'user', 'email_alerts', 'sms_alerts', 'push_notifications',
+        'visitor_approval_notifications', 'updated_at',
+    )
+    search_fields = ('user__email',)
+    list_filter = ('email_alerts', 'sms_alerts', 'push_notifications', 'visitor_approval_notifications')
+    ordering = ('user__email',)
+    readonly_fields = ('preference_id', 'created_at', 'updated_at')

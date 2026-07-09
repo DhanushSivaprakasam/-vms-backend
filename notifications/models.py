@@ -1,13 +1,13 @@
 from django.db import models
-import uuid
 
 
 class Notification(models.Model):
-    notification_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    notification_id = models.AutoField(primary_key=True)
+    organization = models.ForeignKey(
+        'organization.Organization', on_delete=models.CASCADE, related_name='notifications'
+    )
     user = models.ForeignKey(
-        'accounts.User', 
-        on_delete=models.CASCADE, 
-        related_name='notifications'
+        'accounts.User', on_delete=models.CASCADE, related_name='notifications'
     )
     title = models.CharField(max_length=255)
     message = models.TextField()
@@ -15,58 +15,78 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'notifications'
-        verbose_name = 'Notification'
-        verbose_name_plural = 'Notifications'
+        db_table = "notifications"
+        verbose_name = "Notification"
+        verbose_name_plural = "Notifications"
 
     def __str__(self):
-        return f"Notification: {self.title} for {self.user.email}"
+        return f"{self.organization.org_name} - {self.title} ({self.user.email})"
 
 
 class NotificationTemplate(models.Model):
-    template_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    template_name = models.CharField(max_length=100, unique=True)
+    template_id = models.AutoField(primary_key=True)
+    organization = models.ForeignKey(
+        'organization.Organization', on_delete=models.CASCADE, related_name='notification_templates'
+    )
+    template_name = models.CharField(max_length=100)
     subject = models.CharField(max_length=255)
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'notification_templates'
-        verbose_name = 'Notification Template'
-        verbose_name_plural = 'Notification Templates'
+        db_table = "notification_templates"
+        verbose_name = "Notification Template"
+        verbose_name_plural = "Notification Templates"
+        unique_together = ("organization", "template_name")
 
     def __str__(self):
-        return self.template_name
+        return f"{self.organization.org_name} - {self.template_name}"
 
 
 class NotificationLog(models.Model):
-    STATUS_SENT = 'SENT'
-    STATUS_FAILED = 'FAILED'
-    STATUS_PENDING = 'PENDING'
+    STATUS_SENT = "SENT"
+    STATUS_FAILED = "FAILED"
+    STATUS_PENDING = "PENDING"
 
     STATUS_CHOICES = [
-        (STATUS_SENT, 'Sent'),
-        (STATUS_FAILED, 'Failed'),
-        (STATUS_PENDING, 'Pending'),
+        (STATUS_SENT, "Sent"),
+        (STATUS_FAILED, "Failed"),
+        (STATUS_PENDING, "Pending"),
     ]
 
-    log_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    notification = models.ForeignKey(
-        Notification, 
-        on_delete=models.CASCADE, 
-        related_name='logs'
-    )
-    status = models.CharField(
-        max_length=50, 
-        choices=STATUS_CHOICES, 
-        default=STATUS_PENDING
-    )
+    log_id = models.AutoField(primary_key=True)
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE, related_name="logs")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
     sent_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'notification_logs'
-        verbose_name = 'Notification Log'
-        verbose_name_plural = 'Notification Logs'
+        db_table = "notification_logs"
+        verbose_name = "Notification Log"
+        verbose_name_plural = "Notification Logs"
 
     def __str__(self):
-        return f"Log {self.log_id} - {self.notification.title} ({self.status})"
+        return f"{self.notification.organization.org_name} - {self.notification.title} ({self.status})"
+
+
+class NotificationPreference(models.Model):
+    preference_id = models.AutoField(primary_key=True)
+    organization = models.ForeignKey(
+        'organization.Organization', on_delete=models.CASCADE, related_name='notification_preferences'
+    )
+    user = models.OneToOneField(
+        'accounts.User', on_delete=models.CASCADE, related_name='notification_preference'
+    )
+    email_alerts = models.BooleanField(default=True)
+    sms_alerts = models.BooleanField(default=True)
+    push_notifications = models.BooleanField(default=False)
+    visitor_approval_notifications = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "notification_preferences"
+        verbose_name = "Notification Preference"
+        verbose_name_plural = "Notification Preferences"
+
+    def __str__(self):
+        return f"{self.organization.org_name} - {self.user.email}"

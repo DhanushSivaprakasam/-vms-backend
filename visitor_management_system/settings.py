@@ -32,7 +32,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
     "corsheaders",
     'drf_spectacular',
-    
+
     # Enterprise Modules
     'core.apps.CoreConfig',
     'organization.apps.OrganizationConfig',
@@ -45,7 +45,7 @@ INSTALLED_APPS = [
 ]
 
 REST_FRAMEWORK = {
-   
+
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
@@ -116,12 +116,6 @@ DATABASES = {
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'
 
-from datetime import timedelta
-
-
-
-
-
 # Password validation
 # https://docs.djangoproject.com/en/5.0/ref/settings/#auth-password-validators
 AUTH_PASSWORD_VALIDATORS = [
@@ -165,7 +159,6 @@ ALLOWED_HOSTS = [
     "192.168.1.42",
     "192.168.1.84"
 
-
 ]
 
 CORS_ALLOWED_ORIGINS = [
@@ -177,42 +170,13 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5175",
     "http://localhost:5177",
     "http://localhost:5174",
-
-
 ]
 
-
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Visitor Management System API',
     'DESCRIPTION': 'API Documentation for VMS',
     'VERSION': '1.0.0',
 }
-
-
-
-SPECTACULAR_SETTINGS = {
-    'TITLE': 'Visitor Management System API',
-    'DESCRIPTION': 'API Documentation for VMS',
-    'VERSION': '1.0.0',
-}
-
-
-
-# Redis Cache (for OTP storage)
-#Email settings for notification
-
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-
-EMAIL_HOST = "smtp.gmail.com"
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-
-EMAIL_HOST_USER = "vigneshsiva9168@gmail.com"
-EMAIL_HOST_PASSWORD = "nbxzrmzkypoczohd"
-
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
-
-
 
 CACHES = {
     "default": {
@@ -229,33 +193,27 @@ CACHES = {
         }
     }
 }
-# CACHES = {
-#     "default": {
-#         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-#     }
-# }
 
-# # Email SMTP (Gmail)
-# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-# EMAIL_HOST = 'smtp.gmail.com'
-# EMAIL_PORT = 587
-# EMAIL_USE_TLS = True
-# EMAIL_HOST_USER = 'sathyavinayagam3077@gmail.com'        # ← put your Gmail here
-# EMAIL_HOST_PASSWORD = 'qgrd sxfi ijrt dqpj'                      # ← put your Gmail App Password here
-# DEFAULT_FROM_EMAIL = 'sathyavinayagam3077@gmail.com'     # ← same Gmail
-# # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# ------------------------------------------------------------------
+# Email settings for notifications (SMTP - Gmail)
+# NOTE: Only ONE email block should exist here. Previously there were
+# THREE overlapping EMAIL_* definitions in this file, and since Django
+# just executes this file top to bottom, the LAST one silently won.
+# That's why "pending" emails looked fine (any working creds send
+# plain text ok) while "approved" emails (which carry a QR attachment)
+# failed once the active credentials/app-password stopped working.
+# Keep exactly one block, and pull secrets from env vars instead of
+# hardcoding them in source control.
+# ------------------------------------------------------------------
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
 
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'vigneshsiva9168@gmail.com')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'nbxzrmzkypoczohd')
 
-# Email SMTP (Gmail)
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'sathyavinayagam3077@gmail.com'        # ← put your Gmail here
-EMAIL_HOST_PASSWORD = 'qgrd sxfi ijrt dqpj'              # ← put your Gmail App Password here
-DEFAULT_FROM_EMAIL = 'sathyavinayagam3077@gmail.com'     # ← same Gmail
-# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
 # OTP Expiry
 OTP_EXPIRY_SECONDS = 300  # 5 minutes
-

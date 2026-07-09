@@ -152,6 +152,10 @@ class Appointment(models.Model):
     appointment_time = models.TimeField()
 
     purpose = models.TextField()
+    remarks = models.TextField(
+        blank=True,
+        null=True
+    )
 
     status = models.CharField(
         max_length=20,
