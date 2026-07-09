@@ -1,6 +1,6 @@
 from django.urls import path, include
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
-
+from visits.views import VisitRequestCreateView, VisitApprovalCreateView
 from organization.views import (
     OrganizationListCreateView,
     OrganizationDetailView,
@@ -29,6 +29,7 @@ from visitors.views import (
 
     
 )
+from django.urls import path
 from visitors.export_views import (
     TodayPDFReportAPIView,
     TodayCSVReportAPIView,
@@ -46,7 +47,13 @@ from visitors.export_views import (
     YearCSVReportAPIView,
     YearExcelReportAPIView,
 )
-
+from django.urls import path
+from visits.views import (
+    VisitRequestCreateView,
+    VisitRequestListView,
+    VisitApprovalCreateView,
+    VisitApprovalListView,
+)
 
 urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
@@ -233,6 +240,7 @@ urlpatterns = [
         name="visitor-checkout"
     ),
     path("api/auth/", include("accounts.urls")),
+    path("api/notifications/", include("notifications.urls")),
 
     #KPI 
     # path(
@@ -276,10 +284,11 @@ urlpatterns = [
         VisitorStatusAPIView.as_view(),
         name="visitor-status",
     ),
-    
-    #Export endpoints for reports
-
-# ---------------- TODAY ----------------
+    path(
+        "kpi/<str:org_id>/",
+        TotalVisitorsView.as_view(),
+        name="total-visitors"
+    ),
     path(
         "export-pdf/today/",
         TodayPDFReportAPIView.as_view(),
@@ -346,20 +355,31 @@ urlpatterns = [
         YearExcelReportAPIView.as_view(),
         name="visitor-export-excel-year",
     ),
+
+    # Visit Request
+    path(
+        "visit-requests/create/",
+        VisitRequestCreateView.as_view(),
+        name="visit-request-create",
+    ),
+
+    path(
+        "visit-requests/",
+        VisitRequestListView.as_view(),
+        name="visit-request-list",
+    ),
+
+    
+    # Visit Approval
+    path(
+        "visit-approvals/create/",
+        VisitApprovalCreateView.as_view(),
+        name="visit-approval-create",
+    ),
+
+    path(
+        "visit-approvals/",
+        VisitApprovalListView.as_view(),
+        name="visit-approval-list",
+    ),
 ]
-
-
-
-
-    
-    
-
-
-
-
-
-
-
-
-
-    

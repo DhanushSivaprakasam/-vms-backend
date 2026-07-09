@@ -22,7 +22,13 @@ class VisitRequest(TimeStampedModel):
         (STATUS_EXPIRED, 'Expired'),
     ]
 
-    request_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    request_id = models.CharField(
+    primary_key=True,
+    max_length=20,
+    editable=False
+)
+
+
     visitor = models.ForeignKey(
         'visitors.Visitor', 
         on_delete=models.CASCADE, 
@@ -48,6 +54,15 @@ class VisitRequest(TimeStampedModel):
         on_delete=models.PROTECT, 
         related_name='created_visit_requests'
     )
+    def save(self, *args, **kwargs):
+        if not self.request_id:
+            last = VisitRequest.objects.order_by("-request_id").first()
+            if last:
+                last_num = int(last.request_id.replace("VR", ""))
+                self.request_id = f"VR{last_num + 1:04d}"
+            else:
+                self.request_id = "VR0001"
+        super().save(*args, **kwargs)   
 
     class Meta:
         db_table = 'visit_requests'
@@ -59,7 +74,13 @@ class VisitRequest(TimeStampedModel):
 
 
 class VisitApproval(models.Model):
-    approval_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    approval_id = models.CharField(
+    primary_key=True,
+    max_length=20,
+    editable=False
+)
+
+ 
     request = models.ForeignKey(
         VisitRequest, 
         on_delete=models.CASCADE, 
@@ -73,6 +94,24 @@ class VisitApproval(models.Model):
     approval_status = models.CharField(max_length=50)
     remarks = models.TextField(blank=True, null=True)
     approved_at = models.DateTimeField(auto_now_add=True)
+    def save(self, *args, **kwargs):
+        if not self.approval_id:
+            last = (
+            VisitApproval.objects
+            .filter(approval_id__startswith="VA")
+            .order_by("-approval_id")
+            .first()
+        )
+
+            if last:
+                last_num = int(last.approval_id.replace("VA", ""))
+                new_num = last_num + 1
+            else:
+                new_num = 1
+
+            self.approval_id = f"VA{new_num:04d}"
+
+        super().save(*args, **kwargs) 
 
     class Meta:
         db_table = 'visit_approvals'
