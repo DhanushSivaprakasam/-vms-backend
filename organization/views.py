@@ -4,6 +4,7 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 
 from django_filters.rest_framework import DjangoFilterBackend
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from .models import Organization ,Department
 from .serializers import OrganizationSerializer ,DepartmentSerializer
 
@@ -82,41 +83,40 @@ class OrganizationDetailView(
 
 
 class DepartmentListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Department.objects.all()
     serializer_class = DepartmentSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ['is_active']
     search_fields = ['department_name', 'department_code']
     ordering_fields = ['department_name', 'created_at']
 
+    def get_queryset(self):
+        return Department.objects.filter(org_id=self.kwargs["org_id"])
+
+    def create(self, request, *args, **kwargs):
+        organization = get_object_or_404(
+            Organization,
+            org_id=self.kwargs["org_id"]
+        )
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        serializer.save(org=organization)
+
+        headers = self.get_success_headers(serializer.data)
+        return Response(
+            serializer.data,
+            status=status.HTTP_201_CREATED,
+            headers=headers,
+        )
+
 
 class DepartmentRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Department.objects.all()
     serializer_class = DepartmentSerializer
     lookup_field = 'department_id'
 
+    def get_queryset(self):
+        return Department.objects.filter(org_id=self.kwargs["org_id"])
+
     def destroy(self, request, *args, **kwargs):
-        department = self.get_object()
-
-        if department.is_active == "False":
-            return Response(
-                {"message": "No department found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        if department.users.exists():
-            return Response(
-                {
-                    "message": "Cannot delete department; users are assigned to this department."
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        department.status = 'INACTIVE'
-        department.save()
-        return Response(
-            {
-                "message": "Department deactivated successfully."
-            },
-            status=status.HTTP_200_OK
-        )
+        ...

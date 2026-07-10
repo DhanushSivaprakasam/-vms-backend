@@ -61,9 +61,10 @@ from visitors.models import Visitor
 
 
 class VisitorListCreateView(generics.ListCreateAPIView):
-    queryset = Visitor.objects.all()
     serializer_class = VisitSerializer
-    
+
+    def get_queryset(self):
+        return Visitor.objects.filter(org_id=self.kwargs["org_id"])
 
     def create(self, request, *args, **kwargs):
     
@@ -103,9 +104,11 @@ class VisitorListCreateView(generics.ListCreateAPIView):
 
 
 class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Visitor.objects.all()
     serializer_class = VisitSerializer  
     lookup_field ="visitor_id"
+    def get_queryset(self):
+        return Visitor.objects.filter(org_id=self.kwargs["org_id"])
+   
 
 
     def get_queryset(self):
