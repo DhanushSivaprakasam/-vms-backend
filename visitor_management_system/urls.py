@@ -11,15 +11,15 @@ from accounts.views import(RoleListCreateView,RoleDetailView,UserListCreateView,
 from visitors.views import (
     VisitorListCreateView,
     VisitorRetrieveUpdateDestroyAPIView,
-    TotalVisitorsView,
+    
     AppointmentApprovalAPIView,
     CheckInAPIView,
     CheckOutAPIView,
     TotalAppointmentsView,
-    CompletedVisitsView,
-    MostVisitedUserView,
-    LeastVisitedUserView,
-    TotalUsersVisitedView,
+    DashboardView,
+    # MostVisitedUserView,
+    # LeastVisitedUserView,
+    # TotalUsersVisitedView,
 
     ReportSearchAPIView,
     ReportTypeAPIView,
@@ -249,12 +249,12 @@ urlpatterns = [
     #     name="total-visitors"
     # ),
 
-    path('total-visitors/', TotalVisitorsView.as_view(), name='total-visitors'),
-    path('total-appointments/', TotalAppointmentsView.as_view(), name='total-appointments'),
-    path('completed-visits/', CompletedVisitsView.as_view(), name='completed-visits'),
-    path('most-visited-user/', MostVisitedUserView.as_view(), name='most-visited-user'),
-    path('least-visited-user/', LeastVisitedUserView.as_view(), name='least-visited-user'),
-    path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited'),
+    # path('total-visitors/', TotalVisitorsView.as_view(), name='total-visitors'),
+    # path('total-appointments/', TotalAppointmentsView.as_view(), name='total-appointments'),
+    # path('completed-visits/', CompletedVisitsView.as_view(), name='completed-visits'),
+    # path('most-visited-user/', MostVisitedUserView.as_view(), name='most-visited-user'),
+    # path('least-visited-user/', LeastVisitedUserView.as_view(), name='least-visited-user'),
+    # path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited'),
 
     #reports 
 
@@ -284,22 +284,22 @@ urlpatterns = [
         VisitorStatusAPIView.as_view(),
         name="visitor-status",
     ),
-    path(
-        "kpi/<str:org_id>/",
-        TotalVisitorsView.as_view(),
-        name="total-visitors"
-    ),
-    path(
+    # path(
+    #     "kpi/<str:org_id>/",
+    #     TotalVisitorsView.as_view(),
+    #     name="total-visitors"
+    
+path(
         "export-pdf/today/",
         TodayPDFReportAPIView.as_view(),
         name="visitor-export-pdf-today",
     ),
-    path(
+path(
         "export-csv/today/",
         TodayCSVReportAPIView.as_view(),
         name="visitor-export-csv-today",
     ),
-    path(
+path(
         "export-excel/today/",
         TodayExcelReportAPIView.as_view(),
         name="visitor-export-excel-today",
@@ -382,4 +382,17 @@ urlpatterns = [
         VisitApprovalListView.as_view(),
         name="visit-approval-list",
     ),
+
+    # path('total-visitors/', TotalVisitorsView.as_view(), name='total-visitors'),
+    # path('total-appointments/', TotalAppointmentsView.as_view(), name='total-appointments'),
+    # path('incomplete-visits/', IncompletevisitorsView.as_view(), name='incomplete-visits'),
+    path('api/dashboard/', DashboardView.as_view(), name='dashboard-data'),
+    # path('most-visited-user/', MostVisitedUserView.as_view(), name='most-visited-user'),
+    # path('least-visited-user/', LeastVisitedUserView.as_view(), name='least-visited-user'),
+    # path('total-users-visited/', TotalUsersVisitedView.as_view(), name='total-users-visited'),
+
+
+    # path('api/visitor-stats/', VisitorStatisticsView.as_view(), name='visitor_stats'),
+    # path("top-visited-hosts/",TopVisitedHostsView.as_view(),name="top-visited-hosts"),
+    # path("recent-activities/",RecentActivitiesView.as_view(),name="recent-activities",)
 ]

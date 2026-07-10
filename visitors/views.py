@@ -19,7 +19,46 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.generics import GenericAPIView
 from rest_framework.views import APIView
 from .services.visitor_service import VisitorService 
-from .services.otp_services import OTPService
+from .services.otp_services import OTPService\
+
+
+
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.db.models import Count
+from django.db.models.functions import (
+    TruncDate,
+    TruncWeek,
+    TruncMonth,
+    TruncYear,
+    TruncHour,
+    ExtractMonth
+)
+from django.utils import timezone
+from datetime import datetime, timedelta, time
+import calendar
+from .models import Visitor
+
+
+
+
+from rest_framework.generics import GenericAPIView
+from rest_framework.response import Response
+from django.db.models import Count
+
+from visits.models import VisitRequest   # Change according to your app name
+
+
+
+from rest_framework.generics import GenericAPIView
+from rest_framework.response import Response
+
+from visitors.models import Visitor
+
+
+
+
 
 class VisitorListCreateView(generics.ListCreateAPIView):
     serializer_class = VisitSerializer
@@ -74,8 +113,7 @@ class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
 
     def get_queryset(self):
         return Visitor.objects.filter( 
-             org_id=self.kwargs["org_id"],
-             is_active=True 
+             org_id=self.kwargs["org_id"]
         )
 
     def destroy(self,request,*args,**kwargs):
@@ -90,8 +128,7 @@ class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
 
         if visitor.approval_status == "approved":
             raise  ValidationError("cannot delete approved visitor")
-        visitor.is_active = False 
-        visitor.save()
+        visitor.delete()
 
         return Response({
             "msg":"Visitor deleted successfully"
@@ -183,33 +220,326 @@ class CheckOutAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+    
+
+
+
+
 class TotalVisitorsView(APIView):
     def get(self, request):
-        try :
-            vister = Visitor.objects.all()
-            totalVisitors = 0
-            totalReject = 0
-            for i in vister :
-                if i.approval_status == 'approved' :
-                    totalVisitors += 1
-                elif i.approval_status == 'pending' :
-                    totalReject += 1
-            return Response({
-                "totalVisitors": totalVisitors,
-                "totalReject": totalReject
-                })
-        except Exception as e:
-            raise ValidationError({"message": str(e)})
+        totalVisitors = Visitor.objects.filter(approval_status='approved').count()
+        return Response({
+            "totalVisitors": totalVisitors,
+        })
 
 class TotalAppointmentsView(APIView):
     def get(self, request):
-        return Response({'total_appointments': VisitRequest.objects.count()})
+        return Response({'total_appointments': Appointment.objects.count()})
 
 
-class CompletedVisitsView(APIView):
+class IncompletevisitorsView(APIView):
     def get(self, request):
-        completed = VisitApproval.objects.filter(status='APPROVED').count()
-        return Response({'completed_visits': completed})
+        Incompleted = Visitor.objects.filter(approval_status='pending').count()
+        return Response({'incomplete_visits': Incompleted})
+
+
+class DashboardView(APIView):
+    def get(self, request, *args, **kwargs):
+        import calendar
+        import datetime
+        from django.utils import timezone
+        from django.db.models import Count
+        from django.db.models.functions import TruncHour, TruncDate, TruncMonth
+
+        # 1. Parse Query Parameters
+        filter_type = request.query_params.get("filter", "daily").lower()
+        date_str = request.query_params.get("date", None)
+        org_id = request.query_params.get("org_id", None) or request.query_params.get("organization", None)
+
+        # Handle optional month/year parameters passed directly (e.g. from React monthly/yearly selectors)
+        month_param = request.query_params.get("month", None)
+        year_param = request.query_params.get("year", None)
+
+        # Get timezone-aware local today or use specified date
+        today_local = timezone.localdate()
+        parsed_date = today_local
+
+        if date_str:
+            try:
+                parsed_date = datetime.datetime.strptime(date_str, "%Y-%m-%d").date()
+            except ValueError:
+                pass
+
+        # 2. Determine target start and end dates based on filter
+        if filter_type == "daily":
+            start_date = parsed_date
+            end_date = parsed_date
+            
+        elif filter_type == "weekly":
+            # Monday is 0, Sunday is 6 in python weekday()
+            start_date = parsed_date - datetime.timedelta(days=parsed_date.weekday())
+            end_date = start_date + datetime.timedelta(days=6)
+            
+        elif filter_type == "monthly":
+            target_year = parsed_date.year
+            target_month = parsed_date.month
+            if year_param:
+                try:
+                    target_year = int(year_param)
+                except ValueError:
+                    pass
+            if month_param:
+                try:
+                    target_month = int(month_param)
+                except ValueError:
+                    pass
+            
+            _, num_days = calendar.monthrange(target_year, target_month)
+            start_date = datetime.date(target_year, target_month, 1)
+            end_date = datetime.date(target_year, target_month, num_days)
+            
+        elif filter_type == "yearly":
+            target_year = parsed_date.year
+            if year_param:
+                try:
+                    target_year = int(year_param)
+                except ValueError:
+                    pass
+            start_date = datetime.date(target_year, 1, 1)
+            end_date = datetime.date(target_year, 12, 31)
+            
+        else:
+            filter_type = "daily"
+            start_date = parsed_date
+            end_date = parsed_date
+
+        # Construct timezone-aware datetime ranges safely
+        start_naive = datetime.datetime.combine(start_date, datetime.time.min)
+        end_naive = datetime.datetime.combine(end_date, datetime.time.max)
+
+        if timezone.is_naive(start_naive):
+            start_datetime = timezone.make_aware(start_naive)
+        else:
+            start_datetime = start_naive
+
+        if timezone.is_naive(end_naive):
+            end_datetime = timezone.make_aware(end_naive)
+        else:
+            end_datetime = end_naive
+
+        # Base Querysets
+        visitor_qs = Visitor.objects.filter(created_at__range=(start_datetime, end_datetime))
+        appointment_qs = Appointment.objects.filter(appointment_date__range=(start_date, end_date))
+        recent_qs = Visitor.objects.all()
+
+        if org_id:
+            visitor_qs = visitor_qs.filter(org_id=org_id)
+            appointment_qs = appointment_qs.filter(visitor_id__org_id=org_id)
+            recent_qs = recent_qs.filter(org_id=org_id)
+
+        # 3. Calculate Cards / KPIs
+        all_visitor_qs = Visitor.objects.filter(org_id=org_id) if org_id else Visitor.objects.all()
+        all_appointment_qs = Appointment.objects.filter(visitor_id__org_id=org_id) if org_id else Appointment.objects.all()
+
+        overall_total_visitors = all_visitor_qs.filter(approval_status="approved").count()
+        overall_total_reject = all_visitor_qs.filter(approval_status="rejected").count()
+        overall_total_appointments = all_appointment_qs.count()
+        overall_completed_visits = all_visitor_qs.filter(check_out__isnull=False).count()
+        overall_incomplete_visits = all_visitor_qs.filter(approval_status="pending").count()
+
+        tf_total_visitors = visitor_qs.filter(approval_status="approved").count()
+        tf_total_reject = visitor_qs.filter(approval_status="rejected").count()
+        tf_total_appointments = appointment_qs.count()
+        tf_completed_visits = visitor_qs.filter(check_out__isnull=False).count()
+        tf_incomplete_visits = visitor_qs.filter(approval_status="pending").count()
+
+        # 4. Generate Visitor Statistics (Bar Chart data)
+        labels = []
+        data = []
+
+        if filter_type == "daily":
+            # Hourly statistics 0-23
+            stats = (
+                visitor_qs.annotate(hour_val=TruncHour("created_at"))
+                .values("hour_val")
+                .annotate(count=Count("visitor_id"))
+            )
+            hour_counts = {h: 0 for h in range(24)}
+            for item in stats:
+                dt = item["hour_val"]
+                if dt:
+                    local_dt = timezone.localtime(dt)
+                    hour_counts[local_dt.hour] = item["count"]
+            
+            def get_hour_label(h):
+                if h == 0:
+                    return "12 AM"
+                elif h < 12:
+                    return f"{h} AM"
+                elif h == 12:
+                    return "12 PM"
+                else:
+                    return f"{h-12} PM"
+            
+            labels = [get_hour_label(h) for h in range(24)]
+            data = [hour_counts[h] for h in range(24)]
+
+        elif filter_type == "weekly":
+            # Day of week statistics (Monday-Sunday)
+            stats = (
+                visitor_qs.annotate(date_val=TruncDate("created_at"))
+                .values("date_val")
+                .annotate(count=Count("visitor_id"))
+            )
+            labels = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+            day_counts = {start_date + datetime.timedelta(days=i): 0 for i in range(7)}
+            for item in stats:
+                date_val = item["date_val"]
+                if isinstance(date_val, datetime.datetime):
+                    date_val = date_val.date()
+                if date_val in day_counts:
+                    day_counts[date_val] = item["count"]
+            
+            data = [day_counts[start_date + datetime.timedelta(days=i)] for i in range(7)]
+
+        elif filter_type == "monthly":
+            # Every day in the selected month
+            stats = (
+                visitor_qs.annotate(date_val=TruncDate("created_at"))
+                .values("date_val")
+                .annotate(count=Count("visitor_id"))
+            )
+            num_days = (end_date - start_date).days + 1
+            labels = [str(d) for d in range(1, num_days + 1)]
+            day_counts = {start_date + datetime.timedelta(days=i): 0 for i in range(num_days)}
+            for item in stats:
+                date_val = item["date_val"]
+                if isinstance(date_val, datetime.datetime):
+                    date_val = date_val.date()
+                if date_val in day_counts:
+                    day_counts[date_val] = item["count"]
+            
+            data = [day_counts[start_date + datetime.timedelta(days=i)] for i in range(num_days)]
+
+        elif filter_type == "yearly":
+            # Every month in the year (Jan-Dec)
+            stats = (
+                visitor_qs.annotate(month_val=TruncMonth("created_at"))
+                .values("month_val")
+                .annotate(count=Count("visitor_id"))
+            )
+            labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            month_counts = {m: 0 for m in range(1, 13)}
+            for item in stats:
+                dt = item["month_val"]
+                if dt:
+                    month_counts[dt.month] = item["count"]
+            
+            data = [month_counts[m] for m in range(1, 13)]
+
+        # 5. Top 5 Visited Users (Pie Chart)
+        top_hosts = list(
+            all_visitor_qs.filter(host__isnull=False)
+            .values("host__user_id", "host__first_name", "host__last_name", "host__email")
+            .annotate(visitor_count=Count("visitor_id"))
+            .order_by("-visitor_count")[:5]
+        )
+        if not top_hosts:
+            top_hosts = list(
+                all_visitor_qs.filter(department__isnull=False)
+                .values("department__name")
+                .annotate(visitor_count=Count("visitor_id"))
+                .order_by("-visitor_count")[:5]
+            )
+        if not top_hosts:
+            top_hosts = list(
+                all_visitor_qs.values("name")
+                .annotate(visitor_count=Count("visitor_id"))
+                .order_by("-visitor_count")[:5]
+            )
+
+        sum_of_top_5 = sum(item["visitor_count"] for item in top_hosts)
+        
+        top_users = []
+        top_visited_hosts = []
+        for item in top_hosts:
+            host_id = item.get("host__user_id", "")
+            first = item.get("host__first_name") or ""
+            last = item.get("host__last_name") or ""
+            dept_name = item.get("department__name") or ""
+            fallback_name = item.get("name") or ""
+            name = f"{first} {last}".strip() or item.get("host__email") or dept_name or fallback_name or "Unknown"
+            count = item["visitor_count"]
+            
+            percentage = 0
+            if sum_of_top_5 > 0:
+                percentage = round((count / sum_of_top_5) * 100)
+                
+            top_users.append({
+                "host": host_id,
+                "name": name,
+                "count": count,
+                "percentage": int(percentage)
+            })
+            top_visited_hosts.append({
+                "username": name,
+                "visitor_count": count
+            })
+
+        # 6. Recent Activities
+        visitors = recent_qs.order_by("-created_at")[:5]
+        activities = []
+        for visitor in visitors:
+            if visitor.check_out:
+                status = "Complete"
+                activity = f"{visitor.name} completed the visit"
+            elif visitor.check_in:
+                status = "Onboard"
+                activity = f"{visitor.name} checked in"
+            elif visitor.approval_status == "approved":
+                status = "Appointed"
+                activity = f"{visitor.name} appointment confirmed"
+            elif visitor.approval_status == "rejected":
+                status = "Rejected"
+                activity = f"{visitor.name} appointment rejected"
+            else:
+                status = "Pending"
+                activity = f"{visitor.name} appointment is pending"
+
+            to_meet = ""
+            if visitor.host:
+                to_meet = f"{visitor.host.first_name} {visitor.host.last_name}".strip() or visitor.host.email
+
+            activities.append({
+                "visitor_id": visitor.visitor_id,
+                "visitor_name": visitor.name,
+                "activity": activity,
+                "status": status,
+                "to_meet": to_meet,
+                "time": visitor.created_at.strftime("%d-%m-%Y %I:%M %p")
+            })
+
+        return Response({
+            "filter": filter_type,
+            "labels": labels,
+            "data": data,
+            # "cards": {
+            #     "total_visitors": tf_total_visitors,
+            #     "appointments": tf_total_appointments,
+            #     "completed_visits": tf_completed_visits
+            # },
+            "kpis": {
+                "total_visitors": tf_total_visitors,
+                "total_reject": tf_total_reject,
+                "total_appointments": tf_total_appointments,
+                "completed_visits": tf_completed_visits,
+                "incomplete_visits": tf_incomplete_visits
+            },
+            "top_users": top_users,
+            "top_visited_hosts": top_visited_hosts,
+            "recent_activities": activities
+        })
+
 
 
 class MostVisitedUserView(APIView):
@@ -415,3 +745,188 @@ class VisitorStatusAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+
+class VisitorStatisticsView(APIView):
+    """
+    GET /api/visitor-stats/?period=daily
+    GET /api/visitor-stats/?period=weekly
+    GET /api/visitor-stats/?period=monthly
+    GET /api/visitor-stats/?period=yearly
+    """
+
+    def get(self, request, *args, **kwargs):
+
+        period = request.GET.get("period", "daily").lower()
+
+        today = timezone.now()
+
+        if period == "monthly":
+            since_date = today.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+            queryset = (
+                Visitor.objects.filter(
+                    created_at__gte=since_date,
+                    created_at__year=today.year
+                )
+                .annotate(period=TruncMonth("created_at"))
+                .values("period")
+                .annotate(total=Count("visitor_id"))
+                .order_by("period")
+            )
+            labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            data_dict = {i: 0 for i in range(1, 13)}
+            for item in queryset:
+                month_num = item["period"].month
+                data_dict[month_num] = item["total"]
+            data = [data_dict[i] for i in range(1, 13)]
+
+            return Response({
+                "period": period,
+                "labels": labels,
+                "data": data,
+                "total_records": Visitor.objects.count(),
+                "filtered_records": queryset.count()
+            })
+
+        if period == "daily":
+            since_date = today - timedelta(days=6)
+            trunc = TruncDate("created_at")
+            label_format = "%d-%b"
+
+        elif period == "weekly":
+            since_date = today - timedelta(weeks=7)
+            trunc = TruncWeek("created_at")
+            label_format = "week"
+
+        elif period == "yearly":
+            since_date = today - timedelta(days=365 * 5)
+            trunc = TruncYear("created_at")
+            label_format = "%Y"
+
+        else:
+            return Response(
+                {
+                    "message": "Invalid period. Use daily, weekly, monthly or yearly."
+                },
+                status=400
+            )
+
+        queryset = (
+            Visitor.objects.filter(
+                created_at__gte=since_date
+            )
+            .annotate(period=trunc)
+            .values("period")
+            .annotate(total=Count("visitor_id"))
+            .order_by("period")
+        )
+
+        labels = []
+        data = []
+
+        for item in queryset:
+
+            if label_format == "week":
+                labels.append(
+                    f"Week {item['period'].isocalendar()[1]}"
+                )
+            else:
+                labels.append(
+                    item["period"].strftime(label_format)
+                )
+
+            data.append(item["total"])
+
+        return Response({
+            "period": period,
+            "labels": labels,
+            "data": data,
+            "total_records": Visitor.objects.count(),
+            "filtered_records": queryset.count()
+        })
+
+
+
+
+
+class RecentActivitiesView(GenericAPIView):
+
+    def get(self, request, *args, **kwargs):
+
+        visitors = Visitor.objects.all().order_by("-created_at")[:5]
+
+        activities = []
+
+        for visitor in visitors:
+            if visitor.check_out:
+                status = "Complete"
+                activity = f"{visitor.name} completed the visit"
+            elif visitor.check_in:
+                status = "Onboard"
+                activity = f"{visitor.name} checked in"
+            elif visitor.approval_status == "approved":
+                status = "Appointed"
+                activity = f"{visitor.name} appointment confirmed"
+            elif visitor.approval_status == "rejected":
+                status = "Rejected"
+                activity = f"{visitor.name} appointment rejected"
+            else:
+                status = "Pending"
+                activity = f"{visitor.name} appointment is pending"
+
+            to_meet = ""
+            if visitor.host:
+                to_meet = f"{visitor.host.first_name} {visitor.host.last_name}".strip() or visitor.host.email
+
+            activities.append({
+                "visitor_id": visitor.visitor_id,
+                "visitor_name": visitor.name,
+                "activity": activity,
+                "status": status,
+                "to_meet": to_meet,
+                "time": visitor.created_at.strftime("%d-%m-%Y %I:%M %p")
+            })
+
+        return Response({
+            "recent_activities": activities
+        })
+
+
+class TopVisitedHostsView(GenericAPIView):
+    def get(self, request, *args, **kwargs):
+        top_hosts = list(
+            Visitor.objects.filter(host__isnull=False)
+            .values('host__first_name', 'host__last_name', 'host__email')
+            .annotate(visitor_count=Count('visitor_id'))
+            .order_by('-visitor_count')[:5]
+        )
+        if not top_hosts:
+            top_hosts = list(
+                Visitor.objects.filter(department__isnull=False)
+                .values('department__name')
+                .annotate(visitor_count=Count('visitor_id'))
+                .order_by('-visitor_count')[:5]
+            )
+        if not top_hosts:
+            top_hosts = list(
+                Visitor.objects.values('name')
+                .annotate(visitor_count=Count('visitor_id'))
+                .order_by('-visitor_count')[:5]
+            )
+
+        response_data = []
+        for item in top_hosts:
+            first = item.get('host__first_name') or ""
+            last = item.get('host__last_name') or ""
+            dept_name = item.get('department__name') or ""
+            fallback_name = item.get('name') or ""
+            name = f"{first} {last}".strip() or item.get('host__email') or dept_name or fallback_name or "Unknown"
+            count = item['visitor_count']
+
+            response_data.append({
+                "username": name,
+                "visitor_count": count
+            })
+
+        return Response(response_data)
