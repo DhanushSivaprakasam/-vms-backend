@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
+from drf_spectacular.utils import extend_schema
 
 from django.contrib.auth import authenticate
 from rest_framework import serializers
@@ -18,8 +19,8 @@ from rest_framework.permissions import BasePermission
 from .permissions import IsAdminRole
 from .utils import generate_otp, save_otp, verify_otp, send_otp_email
 
-from .models import Role, User
-from .serializers import RoleSerializer, UserSerializer
+from .models import Role, User,RolePermission
+from .serializers import RoleSerializer, UserSerializer,RolePermissionSerializer
 from organization.models import Organization
 
 
@@ -441,3 +442,44 @@ class LogoutView(APIView):
                 },
                 status=400
             )
+
+
+# ROLE & PERMISSION
+
+
+class RolePermissionView(APIView):
+
+    def get(self, request):
+        roles = RolePermission.objects.all()
+
+        serializer = RolePermissionSerializer(
+            roles,
+            many=True
+        )
+
+        return Response(serializer.data)
+
+
+    @extend_schema(
+        request=RolePermissionSerializer,
+        responses=RolePermissionSerializer
+    )
+    def post(self, request):
+
+        serializer = RolePermissionSerializer(
+            data=request.data
+        )
+
+        if serializer.is_valid():
+
+            serializer.save()
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )

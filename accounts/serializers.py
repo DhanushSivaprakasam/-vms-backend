@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import Role, User
+from .models import RolePermission
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -60,3 +61,19 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         super().__init__(*args, **kwargs)
         self.fields["email"] = serializers.CharField()
         del self.fields["username"]
+
+
+# ROLE & PERMISSION
+
+class RolePermissionSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = RolePermission
+        fields = [
+            "id",
+            "role",
+            "dashboard",
+            "visitors",
+            "reports",
+            "settings"
+        ]
