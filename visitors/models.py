@@ -117,7 +117,6 @@ class Visitor(models.Model):
                 new_number = 1
             self.visitor_id = f"VIS{new_number:04d}"
         super().save(*args, **kwargs)
-
     class Meta:
         db_table = 'visitors'
         verbose_name = 'Visitor'
