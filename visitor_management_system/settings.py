@@ -159,6 +159,11 @@ ALLOWED_HOSTS = [
     "192.168.1.42",
     "192.168.1.84"
 
+    "192.168.0.125",
+    "192.168.1.23",
+    "192.168.1.49",
+    "192.168.1.23",
+    "172.20.10.5",
 ]
 
 CORS_ALLOWED_ORIGINS = [
@@ -169,7 +174,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5176",
     "http://localhost:5175",
     "http://localhost:5177",
-    "http://localhost:5174",
+    "http://localhost:5173",
 ]
 
 SPECTACULAR_SETTINGS = {
