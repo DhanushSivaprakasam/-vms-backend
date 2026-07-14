@@ -1,6 +1,5 @@
 from django.urls import path, include
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
-from visits.views import VisitRequestCreateView, VisitApprovalCreateView
 from organization.views import (
     OrganizationListCreateView,
     OrganizationDetailView,
