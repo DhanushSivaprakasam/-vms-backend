@@ -172,6 +172,7 @@ class User(AbstractBaseUser):
         db_table = 'users'
         verbose_name = 'User'
         verbose_name_plural = 'Users'
+        ordering = ['-created_at']
         
 
     def __str__(self):
