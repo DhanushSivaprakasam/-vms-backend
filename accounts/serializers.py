@@ -1,7 +1,12 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import Role, User
-from .models import RolePermission
+from .models import Role, User, Permission
+
+class PermissionSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Permission
+        fields = "__all__"
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -16,7 +21,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     password = serializers.CharField(
         write_only=True,
-        required=False
+        required=False,
+        allow_blank=True,
+        allow_null=True
     )
 
     class Meta:
@@ -26,11 +33,14 @@ class UserSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
 
-        password = validated_data.pop("password")
+        password = validated_data.pop("password", None)
 
         user = User(**validated_data)
 
-        user.set_password(password)
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
 
         user.save()
 
@@ -53,7 +63,7 @@ class UserSerializer(serializers.ModelSerializer):
 
         return instance
 
-
+# LOGIN
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "email"
     
@@ -63,17 +73,21 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         del self.fields["username"]
 
 
-# ROLE & PERMISSION
+# PERMISSION MODEL
 
-class RolePermissionSerializer(serializers.ModelSerializer):
 
-    class Meta:
-        model = RolePermission
-        fields = [
-            "id",
-            "role",
-            "dashboard",
-            "visitors",
-            "reports",
-            "settings"
-        ]
+# from .models import Permission
+
+
+# class PermissionSerializer(serializers.ModelSerializer):
+
+#     class Meta:
+#         model = Permission
+#         fields = [
+#             "permission_id",
+#             "role",
+#             "dashboard",
+#             "visitors",
+#             "reports",
+#             "settings"
+#         ]

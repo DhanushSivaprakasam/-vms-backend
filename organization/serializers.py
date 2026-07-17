@@ -42,9 +42,6 @@ class OrganizationSerializer(serializers.ModelSerializer):
 
         return organization
    
-   
-
-
 class DepartmentSerializer(serializers.ModelSerializer):
 
     class Meta:

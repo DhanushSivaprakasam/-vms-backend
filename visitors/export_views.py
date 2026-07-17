@@ -18,20 +18,12 @@ from .models import Visitor
 class BaseVisitorReportAPIView(APIView):
 
     # ---------------- PAGINATION ----------------
-    # Default and max page size protect the server from someone requesting
-    # a report for an org with 100k+ visitors in a single response.
+    
     DEFAULT_PAGE_SIZE = 100
     MAX_PAGE_SIZE = 1000
 
     def paginate_queryset(self, request, visitors):
       
-        """
-        Slices the visitor queryset using ?page= and ?page_size= query
-        params, and returns (page_of_visitors, pagination_meta).
-
-        Example:
-            /export-csv/month/?page=2&page_size=50
-        """
         try:
             page = int(request.query_params.get("page", 1))
         except (TypeError, ValueError):
@@ -414,4 +406,4 @@ class YearExcelReportAPIView(BaseVisitorReportAPIView):
 
         page_visitors, meta = self.get_paginated_visitors(request, visitors)
         return self.generate_excel(page_visitors, "yearly_visitors_report", meta)
-        return self.generate_excel(page_visitors, "yearly_visitors_report", meta)
+        
