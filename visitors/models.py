@@ -122,6 +122,7 @@ class Visitor(models.Model):
         db_table = 'visitors'
         verbose_name = 'Visitor'
         verbose_name_plural = 'Visitors'
+        ordering = ['-created_at']
 
     def __str__(self):
         return self.name
