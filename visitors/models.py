@@ -149,8 +149,14 @@ class Appointment(models.Model):
         related_name="appointments"
     )
 
-    appointment_date = models.DateField()
-    appointment_time = models.TimeField()
+    appointment_date = models.DateField(
+        null=True,
+        blank=True
+    )
+    appointment_time = models.TimeField(
+        null=True,
+        blank=True
+    )
 
     purpose = models.TextField()
     remarks = models.TextField(
