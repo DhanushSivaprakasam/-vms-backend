@@ -857,20 +857,27 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         data["email"] = user.email
         data["org_id"] = user.org_id.org_id
         data["role"] = user.role.role_name
-        permission = getattr(user.role, "permission", None)
-        if permission:
-            data["permissions"] = {
-                "dashboard": permission.dashboard,
-                "visitors": permission.visitors,
-                "users": permission.users,
-                "reports": permission.reports,
-                "settings": permission.settings,
+
+        permission, created = Permission.objects.get_or_create(
+            role=user.role,
+            defaults={
+                "dashboard": True,
+                "visitors": True,
+                "users": True,
+                "reports": True,
+                "settings": True,
             }
-        else:
-            data["permissions"] = {}
+        )
+
+        data["permissions"] = {
+            "dashboard": permission.dashboard,
+            "visitors": permission.visitors,
+            "users": permission.users,
+            "reports": permission.reports,
+            "settings": permission.settings,
+        }
 
         return data
-    
 
 
 class LoginView(TokenObtainPairView):

@@ -3,6 +3,63 @@
 # import uuid
 # from django.utils import timezone
 
+# #     PERMISSION  MODEL
+# class Permission(models.Model):
+
+#     permission_id = models.CharField(
+#         max_length=20,
+#         primary_key=True,
+#         editable=False
+#     )
+
+#     role = models.OneToOneField(
+#         "Role",
+#         on_delete=models.CASCADE,
+#         related_name="permission"
+#     )
+
+#     dashboard = models.BooleanField(default=False)
+#     users = models.BooleanField(default=False)
+#     visitors = models.BooleanField(default=False)
+#     reports = models.BooleanField(default=False)
+#     settings = models.BooleanField(default=False)
+
+#     created_at = models.DateTimeField(auto_now_add=True)
+
+#     def save(self, *args, **kwargs):
+
+#         if not self.permission_id:
+
+#             last_perm = (
+#                 Permission.objects
+#                 .filter(permission_id__startswith="PERM")
+#                 .order_by("-permission_id")
+#                 .first()
+#             )
+
+#             if last_perm:
+#                 last_num = int(
+#                     last_perm.permission_id.replace("PERM", "")
+#                 )
+#                 new_num = last_num + 1
+#             else:
+#                 new_num = 1
+
+#             self.permission_id = f"PERM{new_num:04d}"
+
+#         super().save(*args, **kwargs)
+
+#     class Meta:
+#         db_table = "permissions"
+
+#     def __str__(self):
+#         return self.role.role_name
+
+# from django.db import models
+# from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+# import uuid
+# from django.utils import timezone
+
 
 # class Role(models.Model):
 #     role_id = models.CharField(primary_key=True, max_length=20, editable=False)

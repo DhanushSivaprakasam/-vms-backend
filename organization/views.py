@@ -7,10 +7,13 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from .models import Organization ,Department
 from .serializers import OrganizationSerializer ,DepartmentSerializer
+from rest_framework.permissions import AllowAny
 
 
 class OrganizationListCreateView(generics.ListCreateAPIView):
 
+    permission_classes = [AllowAny]
+    
     queryset = Organization.objects.all()
     serializer_class = OrganizationSerializer
 

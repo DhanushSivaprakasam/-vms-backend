@@ -34,6 +34,7 @@ class VisitorService:
                 appointment_time=appointment_time,
                 purpose=visitor.purpose
             )
+            
             EmailService.send_pending_email(visitor)
 
         # In-app notification to the host so they see it appear in the
