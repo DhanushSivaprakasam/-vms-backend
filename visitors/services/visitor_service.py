@@ -34,7 +34,7 @@ class VisitorService:
                 appointment_time=appointment_time,
                 purpose=visitor.purpose
             )
-            
+
             EmailService.send_pending_email(visitor)
 
         # In-app notification to the host so they see it appear in the
@@ -164,3 +164,69 @@ class VisitorService:
                 "Failed to send '%s' notification to user=%s",
                 template_name, getattr(user, "user_id", None),
             )
+
+# //QR scanner
+
+@staticmethod
+def process_qr_scan(approval_code):
+
+    try:
+        visitor = Visitor.objects.get(
+            approval_code=approval_code
+        )
+
+    except Visitor.DoesNotExist:
+        raise ValidationError(
+            {"message":"Invalid QR Code"}
+        )
+
+    if visitor.approval_status != "approved":
+        raise ValidationError(
+            {"message":"Visitor not approved"}
+        )
+
+    appointment = Appointment.objects.filter(
+        visitor_id=visitor
+    ).first()
+
+    # CHECK IN
+    if not visitor.check_in:
+
+        visitor.check_in = timezone.now()
+        visitor.security_permission = "allowed"
+
+        visitor.save(
+            update_fields=[
+                "check_in",
+                "security_permission"
+            ]
+        )
+
+        return {
+            "action":"checkin",
+            "visitor":visitor,
+            "appointment":appointment
+        }
+
+    # CHECK OUT
+    if visitor.check_in and not visitor.check_out:
+
+        visitor.check_out = timezone.now()
+
+        visitor.save(
+            update_fields=["check_out"]
+        )
+
+        if appointment:
+            appointment.status = "closed"
+            appointment.save()
+
+        return {
+            "action":"checkout",
+            "visitor":visitor,
+            "appointment":appointment
+        }
+
+    raise ValidationError(
+        {"message":"Visitor already checked out"}
+    )
