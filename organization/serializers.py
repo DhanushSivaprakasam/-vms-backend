@@ -30,6 +30,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             first_name="Admin",
             last_name=organization.org_name,
             email=organization.email,
+            mobile_number=organization.phone, 
             role=role,
             org_id=organization
         )
