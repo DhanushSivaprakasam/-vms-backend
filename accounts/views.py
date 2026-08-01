@@ -22,7 +22,7 @@ from .models import Role, User
 from .serializers import RoleSerializer, UserSerializer
 from organization.models import Organization
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated,AllowAny
 
 from .models import Permission
 from .serializers import PermissionSerializer
@@ -428,6 +428,7 @@ class ChangePasswordView(APIView):
 
 
 class ForgotPasswordView(APIView):
+    permission_classes = [AllowAny]
 
     def post(self, request):
 
@@ -452,6 +453,7 @@ class ForgotPasswordView(APIView):
 
 
 class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
 
     def post(self, request):
 
@@ -498,7 +500,7 @@ class ResetPasswordView(APIView):
 
 class LogoutView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def post(self, request):
 
