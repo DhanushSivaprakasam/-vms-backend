@@ -1,9 +1,8 @@
 from rest_framework import serializers
-
-import organization
-from .models import Organization , Department
+from .models import Organization, Department
 from accounts.models import Role, User
 from django.db import transaction
+
 
 class OrganizationSerializer(serializers.ModelSerializer):
 
@@ -12,19 +11,28 @@ class OrganizationSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ("org_id",)
 
+    def validate(self, data):
+
+        if data.get("password") != data.get("confirm_password"):
+            raise serializers.ValidationError({
+                "confirm_password": "Passwords do not match."
+            })
+
+        return data
 
     @transaction.atomic
     def create(self, validated_data):
-        print("INSIDE SERIALIZER CREATE")
+
+        validated_data.pop("confirm_password", None)
+
         organization = Organization.objects.create(
             **validated_data
         )
 
         role = Role.objects.create(
-        role_name="Admin",
-        org_id =organization
-)
-
+            role_name="Admin",
+            org_id=organization
+        )
 
         user = User(
             first_name="Admin",
@@ -34,14 +42,10 @@ class OrganizationSerializer(serializers.ModelSerializer):
             org_id=organization
         )
 
-        user.set_password(
-            organization.password
-        )
-
+        user.set_password(organization.password)
         user.save()
 
         return organization
-   
 class DepartmentSerializer(serializers.ModelSerializer):
 
     class Meta:

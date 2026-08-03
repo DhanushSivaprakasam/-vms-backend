@@ -14,28 +14,93 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
+
+    type = serializers.CharField(read_only=True)
+
+    visitor_id = serializers.CharField(
+        source="visitor.visitor_id",
+        read_only=True
+    )
+
+    visitor_name = serializers.CharField(
+        source="visitor.name",
+        read_only=True
+    )
+
+    visitor_email = serializers.EmailField(
+        source="visitor.email",
+        read_only=True
+    )
+
+    department = serializers.CharField(
+        source="visitor.department.department_name",
+        read_only=True
+    )
+
+    purpose = serializers.CharField(
+        source="visitor.purpose",
+        read_only=True
+    )
+
+    appointment_id = serializers.CharField(
+        source="appointment.appointment_id",
+        read_only=True
+    )
+
+    visit_date = serializers.DateField(
+        source="appointment.appointment_date",
+        read_only=True
+    )
+
+    visit_time = serializers.TimeField(
+        source="appointment.appointment_time",
+        read_only=True
+    )
+
     class Meta:
         model = Notification
-        fields = ["notification_id", "title", "message", "is_read", "created_at"]
-        read_only_fields = ["notification_id", "created_at"]
+        fields = [
+            "notification_id",
+            "title",
+            "message",
+            "type",
 
+            "visitor_id",
+            "visitor_name",
+            "visitor_email",
+            "department",
+            "purpose",
+
+            "appointment_id",
+            "visit_date",
+            "visit_time",
+
+            "is_read",
+            "created_at",
+        ]
+
+        read_only_fields = [
+            "notification_id",
+            "created_at",
+        ]
 
 class NotificationCreateSerializer(serializers.ModelSerializer):
-    """Used by admins/staff to send a notification to a specific user.
-    `user` is the target user's user_id (e.g. "USER0001")."""
-
     class Meta:
         model = Notification
-        fields = ["user", "title", "message"]
-
+        fields = [
+            "user",
+            "visitor",
+            "appointment",
+            "request",
+            "title",
+            "message",
+            "type",
+        ]
 
 class NotificationUpdateSerializer(serializers.ModelSerializer):
-    """Used to mark a single notification as read/unread."""
-
     class Meta:
         model = Notification
         fields = ["is_read"]
-
 
 class NotificationTemplateSerializer(serializers.ModelSerializer):
     class Meta:

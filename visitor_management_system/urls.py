@@ -17,9 +17,7 @@ from visitors.views import (
     CheckOutAPIView,
     TotalAppointmentsView,
     DashboardView,
-    # MostVisitedUserView,
-    # LeastVisitedUserView,
-    # TotalUsersVisitedView,
+    
 
     ReportSearchAPIView,
     ReportTypeAPIView,

@@ -6,27 +6,28 @@ from django.shortcuts import get_object_or_404
 from django.http import Http404
 from django.db.models import Q
 from rest_framework.views import APIView
-from datetime import date, timedelta
+
+from notifications.services import NotificationService
 
 
 from organization.models import Organization
 
-from rest_framework.response import Response 
+
 
 from visits.models import VisitRequest,VisitApproval
-from django.db.models import Count
+
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.generics import GenericAPIView
-from rest_framework.views import APIView
+
 from .services.visitor_service import VisitorService 
-from .services.otp_services import OTPService\
+from .services.otp_services import OTPService
 
 
 
 
-from rest_framework.views import APIView
+
 from rest_framework.response import Response
-from django.db.models import Count
+
 from django.db.models.functions import (
     TruncDate,
     TruncWeek,
@@ -36,25 +37,14 @@ from django.db.models.functions import (
     ExtractMonth
 )
 from django.utils import timezone
-from datetime import datetime, timedelta, time
+from datetime import date,datetime, timedelta, time
 import calendar
-from .models import Visitor
 
 
-
-
-from rest_framework.generics import GenericAPIView
-from rest_framework.response import Response
 from django.db.models import Count
 
 from visits.models import VisitRequest   # Change according to your app name
 
-
-
-from rest_framework.generics import GenericAPIView
-from rest_framework.response import Response
-
-from visitors.models import Visitor
 
 
 
@@ -109,13 +99,6 @@ class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
     def get_queryset(self):
         return Visitor.objects.filter(org_id=self.kwargs["org_id"])
    
-
-
-    def get_queryset(self):
-        return Visitor.objects.filter( 
-             org_id=self.kwargs["org_id"]
-        )
-
     def destroy(self,request,*args,**kwargs):
         try:
             visitor  = self.get_object()
@@ -158,12 +141,34 @@ class AppointmentApprovalAPIView(APIView):
             appointment_id=appointment_id
         )
 
-        VisitorService.approve_or_reject(
+        appointment = VisitorService.approve_or_reject(
             appointment=appointment,
             status=action
         )
 
-      
+        visitor = appointment.visitor_id
+        host = visitor.host
+
+        if host:
+            if action == "approved":
+                NotificationService.send(
+                    user=host,
+                    organization=host.org_id,
+                    title="🟢 Visitor Approved",
+                    message=f"Visitor {visitor.name} has been approved.",
+                    visitor=visitor,
+                    appointment=appointment,
+                )
+
+            elif action == "rejected":
+                NotificationService.send(
+                    user=host,
+                    organization=host.org_id,
+                    title="🔴 Visitor Rejected",
+                    message=f"Visitor {visitor.name} has been rejected.",
+                    visitor=visitor,
+                    appointment=appointment,
+                )
 
         return Response(
             {
@@ -171,9 +176,6 @@ class AppointmentApprovalAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
-    
-
-
 class CheckInAPIView(APIView):
     def patch(self, request,org_id, visitor_id):
         approval_code = request.data.get("approval_code")

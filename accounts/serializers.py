@@ -73,21 +73,3 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         del self.fields["username"]
 
 
-# PERMISSION MODEL
-
-
-# from .models import Permission
-
-
-# class PermissionSerializer(serializers.ModelSerializer):
-
-#     class Meta:
-#         model = Permission
-#         fields = [
-#             "permission_id",
-#             "role",
-#             "dashboard",
-#             "visitors",
-#             "reports",
-#             "settings"
-#         ]

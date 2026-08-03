@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -8,13 +9,14 @@ from .models import Notification, NotificationTemplate, NotificationPreference, 
 from .serializers import (
     NotificationPreferenceSerializer,
     NotificationSerializer,
-    NotificationCreateSerializer,
     NotificationUpdateSerializer,
     NotificationTemplateSerializer,
+    NotificationCreateSerializer,
     NotificationLogSerializer,
 )
 from .permissions import IsAdminRole
 from .services import NotificationService
+
 
 
 def _notification_not_found():
@@ -56,7 +58,7 @@ class NotificationCursorPagination(PageNumberPagination):
     max_page_size = 100
 
 
-class NotificationListCreateView(generics.ListAPIView):
+class NotificationListCreateView(generics.ListCreateAPIView):
 
     permission_classes = [IsAuthenticated]
     serializer_class = NotificationSerializer
@@ -84,11 +86,13 @@ class NotificationListCreateView(generics.ListAPIView):
         target_user = serializer.validated_data["user"]
 
         notification = NotificationService.send(
-            user=target_user,
-            organization=target_user.org_id,
-            title=serializer.validated_data["title"],
-            message=serializer.validated_data["message"],
-        )
+    user=target_user,
+    organization=target_user.org_id,
+    visitor=serializer.validated_data.get("visitor"),
+    appointment=serializer.validated_data.get("appointment"),
+    title=serializer.validated_data["title"],
+    message=serializer.validated_data["message"],
+)
 
         return Response(NotificationSerializer(notification).data, status=status.HTTP_201_CREATED)
 
@@ -109,6 +113,10 @@ class NotificationDetailView(APIView):
             return _notification_not_found()
         return Response(NotificationSerializer(notification).data)
 
+    @extend_schema(
+    request=NotificationUpdateSerializer,
+    responses=NotificationSerializer,
+)
     def patch(self, request, notification_id):
         notification = self.get_object(request, notification_id)
         if notification is None:

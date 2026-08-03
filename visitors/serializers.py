@@ -27,27 +27,9 @@ class VisitSerializer(serializers.ModelSerializer):
             "check_out",
         )
         
-    # def validate(self, attrs):
-    #     registration_type = attrs.get("registration_type")
-
-    #     if registration_type == "appointment":
-    #         if not attrs.get("appointment_date"):
-    #             raise serializers.ValidationError(
-    #                 {"appointment_date": "This field is required."}
-    #             )
-
-    #         if not attrs.get("appointment_time"):
-    #             raise serializers.ValidationError(
-    #                 {"appointment_time": "This field is required."}
-    #             )
-
-    #     return attrs
-
     def validate(self, attrs):
       return attrs    
     
-
-
 class AppointmentApprovalSerializer(serializers.Serializer):
 
     status = serializers.ChoiceField(

@@ -1,6 +1,7 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from django_filters.rest_framework import DjangoFilterBackend
 from django.http import Http404
@@ -14,6 +15,7 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
 
     permission_classes = [AllowAny]
     
+
     queryset = Organization.objects.all()
     serializer_class = OrganizationSerializer
 
@@ -47,6 +49,7 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
 
         return Response(serializer.data, status=201)
 
+    
 class OrganizationDetailView(
     generics.RetrieveUpdateDestroyAPIView
 ):

@@ -2,13 +2,57 @@ from django.db import models
 
 
 class Notification(models.Model):
+
+    TYPE_CHOICES = [
+        ("visitor_requested", "Visitor Requested"),
+        ("visitor_approved", "Visitor Approved"),
+        ("visitor_rejected", "Visitor Rejected"),
+    ]
+
     notification_id = models.AutoField(primary_key=True)
+
     organization = models.ForeignKey(
-        'organization.Organization', on_delete=models.CASCADE, related_name='notifications'
+        'organization.Organization',
+        on_delete=models.CASCADE,
+        related_name='notifications'
     )
+
     user = models.ForeignKey(
-        'accounts.User', on_delete=models.CASCADE, related_name='notifications'
+        'accounts.User',
+        on_delete=models.CASCADE,
+        related_name='notifications'
     )
+
+    visitor = models.ForeignKey(
+        'visitors.Visitor',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='notifications'
+    )
+
+    appointment = models.ForeignKey(
+        'visitors.Appointment',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='notifications'
+    )
+
+    request = models.ForeignKey(
+    "visits.VisitRequest",
+    on_delete=models.CASCADE,
+    null=True,
+    blank=True,
+    related_name="notifications",
+)
+    
+    type = models.CharField(
+        max_length=30,
+        choices=TYPE_CHOICES,
+        default="visitor_requested",
+    )
+
     title = models.CharField(max_length=255)
     message = models.TextField()
     is_read = models.BooleanField(default=False)
@@ -21,8 +65,6 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.organization.org_name} - {self.title} ({self.user.email})"
-
-
 class NotificationTemplate(models.Model):
     template_id = models.AutoField(primary_key=True)
     organization = models.ForeignKey(
