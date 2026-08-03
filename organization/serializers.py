@@ -1,8 +1,40 @@
 from rest_framework import serializers
-from .models import Organization, Department
+
+import re
+
+import organization
+from .models import Organization , Department
 from accounts.models import Role, User
 from django.db import transaction
 
+
+
+
+def validate_password_strength(password):
+    if len(password) < 8:
+        raise serializers.ValidationError(
+            "Password must be at least 8 characters long."
+        )
+
+    if not re.search(r"[A-Z]", password):
+        raise serializers.ValidationError(
+            "Password must contain at least one uppercase letter."
+        )
+
+    if not re.search(r"[a-z]", password):
+        raise serializers.ValidationError(
+            "Password must contain at least one lowercase letter."
+        )
+
+    if not re.search(r"\d", password):
+        raise serializers.ValidationError(
+            "Password must contain at least one number."
+        )
+
+    if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+        raise serializers.ValidationError(
+            "Password must contain at least one special character."
+        )
 
 class OrganizationSerializer(serializers.ModelSerializer):
 
@@ -38,6 +70,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             first_name="Admin",
             last_name=organization.org_name,
             email=organization.email,
+            mobile_number=organization.phone, 
             role=role,
             org_id=organization
         )

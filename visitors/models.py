@@ -134,7 +134,8 @@ class Appointment(models.Model):
         ("pending", "Pending"),
         ("approved", "Approved"),
         ("rejected", "Rejected"),
-        ("completed", "Completed"),
+        ("in_progress", "In Progress"),
+        ("closed", "Closed"),
     )
 
     appointment_id = models.CharField(

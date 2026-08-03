@@ -23,8 +23,8 @@ from visitors.views import (
     ReportTypeAPIView,
     DepartmentReportAPIView,
     DateRangeReportAPIView,
-    VisitorStatusAPIView
-
+    VisitorStatusAPIView,
+    QRScannerAPIView
     
 )
 from django.urls import path
@@ -375,6 +375,14 @@ path(
     'api/dashboard/',
     DashboardView.as_view(),
     name='dashboard-data'
+),
+
+# //QR Scanner
+
+path(
+    "visitor/scan/",
+    QRScannerAPIView.as_view(),
+    name="visitor-scan"
 )
     
 ]

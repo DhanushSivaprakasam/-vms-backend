@@ -1,4 +1,4 @@
-from .serializers import VisitSerializer,AppointmentApprovalSerializer
+from .serializers import VisitSerializer,AppointmentApprovalSerializer, QRScanSerializer
 from .models import Visitor,Appointment
 from rest_framework import generics,status
 from rest_framework.exceptions import ValidationError
@@ -11,14 +11,13 @@ from notifications.services import NotificationService
 
 
 from organization.models import Organization
-
-
+from rest_framework.response import Response 
 
 from visits.models import VisitRequest,VisitApproval
 
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.generics import GenericAPIView
-
+# from rest_framework.views import APIView
 from .services.visitor_service import VisitorService 
 from .services.otp_services import OTPService
 
@@ -26,6 +25,7 @@ from .services.otp_services import OTPService
 
 
 
+# from rest_framework.views import APIView
 from rest_framework.response import Response
 
 from django.db.models.functions import (
@@ -39,15 +39,96 @@ from django.db.models.functions import (
 from django.utils import timezone
 from datetime import date,datetime, timedelta, time
 import calendar
+from .models import Visitor,Appointment
 
 
 from django.db.models import Count
+from rest_framework import status
 
 from visits.models import VisitRequest   # Change according to your app name
 
 
 
+from rest_framework.generics import GenericAPIView
+from rest_framework.response import Response
 
+from visitors.models import Visitor
+
+# //QR Scanner
+
+class QRScannerAPIView(APIView):
+
+    def post(self, request):
+        qr_code = request.data.get("qr_code")
+
+        if not qr_code:
+            return Response(
+                {"message": "QR Code is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            visitor = Visitor.objects.get(
+                approval_code=qr_code
+            )
+
+            # CHECK-IN (first scan for this appointment's QR)
+            if not visitor.check_in:
+
+                    visitor = VisitorService.allow_visitor_inside(
+                        visitor,
+                        qr_code
+                    )
+
+                    appointment = Appointment.objects.filter(
+                        visitor_id=visitor
+                    ).first()
+
+                    if appointment:
+                        appointment.status = "in_progress"
+                        appointment.save()
+
+                    return Response({
+                        "action": "checkin",
+                        "visitor_id": visitor.visitor_id,
+                        "visitor_name": visitor.name,
+                        "check_in": visitor.check_in,
+                        "status": "in_progress"
+                    })
+
+            # CHECK-OUT (checked in, not checked out yet)
+            elif not visitor.check_out:
+
+                visitor = VisitorService.checkout_visitor(visitor)
+
+                appointment = Appointment.objects.filter(
+                    visitor_id=visitor
+                ).first()
+
+                if appointment:
+                    appointment.status = "closed"
+                    appointment.save()
+
+                return Response({
+                    "action": "checkout",
+                    "visitor_id": visitor.visitor_id,
+                    "visitor_name": visitor.name,
+                    "check_out": visitor.check_out,
+                    "status": "closed"
+                })
+
+            # ALREADY CLOSED — this QR / approval_code is locked for good.
+            # A new visit needs a brand-new appointment (approved by the
+            # host), which generates a brand-new QR / approval_code.
+            return Response({
+                "message": "Visitor already checked out"
+            })
+
+        except Visitor.DoesNotExist:
+            return Response(
+                {"message": "Invalid QR Code"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
 
 class VisitorListCreateView(generics.ListCreateAPIView):

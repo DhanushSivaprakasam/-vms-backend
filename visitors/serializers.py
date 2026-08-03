@@ -1,7 +1,8 @@
 from rest_framework import serializers
 from .models import Visitor 
 
-
+class QRScanSerializer(serializers.Serializer):
+    approval_code = serializers.CharField(max_length=100)
 
 
 class VisitSerializer(serializers.ModelSerializer):

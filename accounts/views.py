@@ -22,7 +22,7 @@ from .models import Role, User
 from .serializers import RoleSerializer, UserSerializer
 from organization.models import Organization
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated,AllowAny
 
 from .models import Permission
 from .serializers import PermissionSerializer
@@ -76,6 +76,7 @@ class RolePermissionView(generics.RetrieveUpdateAPIView):
                 "visitors": True,
                 "reports": True,
                 "settings": False,
+                "checkin_checkout": False,
             }
         )
 
@@ -144,13 +145,13 @@ class RoleDetailView(
         )
 
     def destroy(self, request, *args, **kwargs):
-        
+
         try :
             instance = self.get_object()
         except Http404:
             return Response({
                 "message": "No role found"
-            },status=status.HTTP_404_NOT_FOUND)    
+            },status=status.HTTP_404_NOT_FOUND)
 
         self.perform_destroy(instance)
 
@@ -175,7 +176,7 @@ class UserListCreateView(
     serializer_class = UserSerializer
 
     filter_backends = [
-        SearchFilter,          
+        SearchFilter,
         OrderingFilter
     ]
 
@@ -183,7 +184,7 @@ class UserListCreateView(
         "first_name",
         "last_name",
         "email",
-        
+
     ]
 
     ordering_fields = [
@@ -246,7 +247,7 @@ class UserDetailView(
 
         return User.objects.filter(
             org_id__org_id=org_id,
-            is_active = True  
+            is_active = True
         )
 
     def destroy(self, request, *args, **kwargs):
@@ -267,7 +268,7 @@ class UserDetailView(
         },
         status=status.HTTP_200_OK
     )
-        
+
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     @classmethod
@@ -276,13 +277,13 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         token["email"] = user.email
         token["user_id"] = user.user_id
-        token["org_id"] = user.org_id.org_id 
+        token["org_id"] = user.org_id.org_id
 
         return token
 
     username_field = "email"
-    
-    
+
+
     def validate(self, attrs):
 
         email = attrs.get("email")
@@ -350,6 +351,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
                 "users": True,
                 "reports": True,
                 "settings": True,
+                "checkin_checkout": True,
             }
         )
 
@@ -371,6 +373,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
             "users": permission.users,
             "reports": permission.reports,
             "settings": permission.settings,
+            "checkin_checkout": permission.checkin_checkout,
         }
 
         return data
@@ -378,8 +381,8 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 class LoginView(TokenObtainPairView):
     serializer_class = EmailTokenObtainPairSerializer
-    
-    
+
+
 class UnlockUserView(APIView):
 
     permission_classes = [IsAuthenticated]
@@ -432,10 +435,11 @@ class ChangePasswordView(APIView):
         return Response(
             {"message": "Password changed successfully"},
             status=200
-        )        
+        )
 
 
 class ForgotPasswordView(APIView):
+    permission_classes = [AllowAny]
 
     def post(self, request):
 
@@ -457,9 +461,10 @@ class ForgotPasswordView(APIView):
             {"message": "OTP sent to your registered email."},
             status=status.HTTP_200_OK
         )
-        
-        
+
+
 class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
 
     def post(self, request):
 
@@ -501,12 +506,12 @@ class ResetPasswordView(APIView):
             {"message": "Password reset successful"},
             status=status.HTTP_200_OK
         )
-     
-            
-                               
+
+
+
 class LogoutView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def post(self, request):
 
