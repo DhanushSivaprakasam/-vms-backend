@@ -155,6 +155,7 @@ class VisitorListCreateView(generics.ListCreateAPIView):
         visitor, appointment = VisitorService.create_visitor(
             serializer=serializer,
             organization=organization,
+             created_by=request.user,
             # created_by=request.user
         )
 
