@@ -21,8 +21,23 @@ class VisitRequestAdmin(admin.ModelAdmin):
 
 @admin.register(VisitApproval)
 class VisitApprovalAdmin(admin.ModelAdmin):
-    list_display = ('request', 'approved_by', 'approval_status', 'approved_at')
-    search_fields = ('request__request_id', 'approved_by__email', 'remarks')
-    list_filter = ('approval_status', 'approved_at')
+
+    list_display = (
+        "approval_id",
+        "appointment",
+        "approval_status",
+        "approved_by",
+        "approved_at",
+    )
+
+    search_fields = (
+        "approval_id",
+        "appointment__appointment_id",
+    )
+
+    list_filter = (
+        "approval_status",
+    )
+    
     ordering = ('-approved_at',)
     readonly_fields = ('approval_id', 'approved_at')

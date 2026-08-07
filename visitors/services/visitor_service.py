@@ -34,7 +34,7 @@
 #                 appointment_time=appointment_time,
 #                 purpose=visitor.purpose
 #             )
-            
+
 #             EmailService.send_pending_email(visitor)
 
 #         # In-app notification to the host so they see it appear in the
@@ -177,7 +177,7 @@ from .qr_services import QRService
 from .email_services import EmailService
 from notifications.services import NotificationService
 
-from visits.models import VisitRequest
+
 
 logger = logging.getLogger(__name__)
 
@@ -191,33 +191,22 @@ class VisitorService:
         validated_data = serializer.validated_data.copy()
 
         appointment_date = validated_data.pop("appointment_date", None)
-        appointment_time = validated_data.pop("appointment_time", None)
         validated_data.pop("org_id", None)
 
         print("DATE =", appointment_date)
-        print("TIME =", appointment_time)
+
+        print(validated_data)
 
         visitor = Visitor.objects.create(**validated_data, org_id=organization)
         print("========== BEFORE VISIT REQUEST ==========")
 
-        visit_request = VisitRequest.objects.create(
-            visitor=visitor,
-            host_user=visitor.host,
-            purpose=visitor.purpose,
-            visit_date=appointment_date,
-            expected_checkin=appointment_time,
-            expected_checkout=appointment_time,
-            created_by=created_by,
-        )
+        
 
-        print("VisitRequest Created:", visit_request.request_id)
+    
         print("========== AFTER VISIT REQUEST ==========")
         print("AFTER CREATE:", visitor.visitor_id)
 
-        print(
-            "Exists:",
-            Visitor.objects.filter(visitor_id=visitor.visitor_id).exists()
-        )
+        print("Exists:", Visitor.objects.filter(visitor_id=visitor.visitor_id).exists())
 
         appointment = None
 
@@ -225,7 +214,6 @@ class VisitorService:
             appointment = Appointment.objects.create(
                 visitor_id=visitor,
                 appointment_date=appointment_date,
-                appointment_time=appointment_time,
                 purpose=visitor.purpose,
             )
 
@@ -234,20 +222,21 @@ class VisitorService:
         # In-app notification to the host so they see it appear in the
         # bell/notification feed immediately, independent of email delivery.
         VisitorService._notify(
-                user=visitor.host,
-                organization=organization,
-                template_name="Visitor Created",
-                context={
-                    "visitor_name": visitor.name,
-                    "host_name": visitor.host.first_name if visitor.host else "",
-                    "appointment_date": str(appointment_date) if appointment_date else "",
-                },
-                category="visitor_registration",
-                visitor=visitor,
-                appointment=appointment,
-            )
+            user=visitor.host,
+            organization=organization,
+            template_name="Visitor Created",
+            context={
+                "visitor_name": visitor.name,
+                "host_name": visitor.host.first_name if visitor.host else "",
+                "appointment_date": str(appointment_date) if appointment_date else "",
+            },
+            category="visitor_registration",
+            visitor=visitor,
+            appointment=appointment,
+        )
 
         return visitor, appointment
+
     @transaction.atomic
     @staticmethod
     def approve_or_reject(appointment, status):
@@ -267,7 +256,7 @@ class VisitorService:
                 EmailService.send_approved_email(visitor, qr_image)
             except Exception:
                 logger.exception(
-                        "Failed to send approval email to visitor=%s", visitor.visitor_id
+                    "Failed to send approval email to visitor=%s", visitor.visitor_id
                 )
             template_name = "Visitor Approved"
         else:
@@ -275,8 +264,8 @@ class VisitorService:
                 EmailService.send_rejected_email(visitor)
             except Exception:
                 logger.exception(
-            "Failed to send rejection email to visitor=%s", visitor.visitor_id
-            )
+                    "Failed to send rejection email to visitor=%s", visitor.visitor_id
+                )
             template_name = "Visitor Rejected"
 
         # Notify the host that the decision was recorded.
@@ -343,7 +332,15 @@ class VisitorService:
         return visitor
 
     @staticmethod
-    def _notify(user, organization, template_name, context, category, visitor=None, appointment=None):
+    def _notify(
+        user,
+        organization,
+        template_name,
+        context,
+        category,
+        visitor=None,
+        appointment=None,
+    ):
         """
         Wraps NotificationService.send so a notification failure (e.g. a
         misconfigured template, or a transient logging error) never breaks
@@ -364,11 +361,13 @@ class VisitorService:
                 category=category,
                 visitor=visitor,
                 appointment=appointment,
+            
             )
         except Exception:
             logger.exception(
                 "Failed to send '%s' notification to user=%s",
-                template_name, getattr(user, "user_id", None),
+                template_name,
+                getattr(user, "user_id", None),
             )
 
     # //QR scanner
@@ -376,23 +375,15 @@ class VisitorService:
     def process_qr_scan(approval_code):
 
         try:
-            visitor = Visitor.objects.get(
-                approval_code=approval_code
-            )
+            visitor = Visitor.objects.get(approval_code=approval_code)
 
         except Visitor.DoesNotExist:
-            raise ValidationError(
-                {"message":"Invalid QR Code"}
-            )
+            raise ValidationError({"message": "Invalid QR Code"})
 
         if visitor.approval_status != "approved":
-            raise ValidationError(
-                {"message":"Visitor not approved"}
-            )
+            raise ValidationError({"message": "Visitor not approved"})
 
-        appointment = Appointment.objects.filter(
-            visitor_id=visitor
-        ).first()
+        appointment = Appointment.objects.filter(visitor_id=visitor).first()
 
         # CHECK IN
         if not visitor.check_in:
@@ -400,39 +391,25 @@ class VisitorService:
             visitor.check_in = timezone.now()
             visitor.security_permission = "allowed"
 
-            visitor.save(
-                update_fields=[
-                    "check_in",
-                    "security_permission"
-                ]
-            )
+            visitor.save(update_fields=["check_in", "security_permission"])
 
-            return {
-                "action":"checkin",
-                "visitor":visitor,
-                "appointment":appointment
-            }
+            return {"action": "checkin", "visitor": visitor, "appointment": appointment}
 
         # CHECK OUT
         if visitor.check_in and not visitor.check_out:
 
             visitor.check_out = timezone.now()
 
-            visitor.save(
-                update_fields=["check_out"]
-            )
+            visitor.save(update_fields=["check_out"])
 
             if appointment:
                 appointment.status = "closed"
                 appointment.save()
 
             return {
-                "action":"checkout",
-                "visitor":visitor,
-                "appointment":appointment
+                "action": "checkout",
+                "visitor": visitor,
+                "appointment": appointment,
             }
 
-        raise ValidationError(
-            {"message":"Visitor already checked out"}
-        )        
-
+        raise ValidationError({"message": "Visitor already checked out"})

@@ -6,7 +6,8 @@ from django.shortcuts import get_object_or_404
 from django.http import Http404
 from django.db.models import Q
 from rest_framework.views import APIView
-
+from datetime import timedelta
+from django.utils import timezone
 from notifications.services import NotificationService
 
 
@@ -59,77 +60,131 @@ from visitors.models import Visitor
 class QRScannerAPIView(APIView):
 
     def post(self, request):
+
         qr_code = request.data.get("qr_code")
 
         if not qr_code:
             return Response(
-                {"message": "QR Code is required"},
+                {
+                    "message": "QR Code is required"
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
         try:
+
             visitor = Visitor.objects.get(
                 approval_code=qr_code
             )
 
-            # CHECK-IN (first scan for this appointment's QR)
+
+            # ==========================
+            # CHECK-IN
+            # ==========================
             if not visitor.check_in:
 
-                    visitor = VisitorService.allow_visitor_inside(
-                        visitor,
-                        qr_code
-                    )
-
-                    appointment = Appointment.objects.filter(
-                        visitor_id=visitor
-                    ).first()
-
-                    if appointment:
-                        appointment.status = "in_progress"
-                        appointment.save()
-
-                    return Response({
-                        "action": "checkin",
-                        "visitor_id": visitor.visitor_id,
-                        "visitor_name": visitor.name,
-                        "check_in": visitor.check_in,
-                        "status": "in_progress"
-                    })
-
-            # CHECK-OUT (checked in, not checked out yet)
-            elif not visitor.check_out:
-
-                visitor = VisitorService.checkout_visitor(visitor)
+                visitor = VisitorService.allow_visitor_inside(
+                    visitor,
+                    qr_code
+                )
 
                 appointment = Appointment.objects.filter(
                     visitor_id=visitor
                 ).first()
 
                 if appointment:
+                    appointment.status = "in_progress"
+                    appointment.save(
+                        update_fields=["status"]
+                    )
+
+
+                return Response(
+                    {
+                        "action": "checkin",
+                        "visitor_id": visitor.visitor_id,
+                        "visitor_name": visitor.name,
+                        "check_in": visitor.check_in,
+                        "status": "in_progress"
+                    },
+                    status=status.HTTP_200_OK
+                )
+
+
+            # ==========================
+            # CHECK-OUT
+            # ==========================
+            elif visitor.check_in and not visitor.check_out:
+
+
+                elapsed_time = (
+                    timezone.now() - visitor.check_in
+                )
+
+
+                # Wait 10 seconds before checkout
+                if elapsed_time < timedelta(seconds=10):
+
+                    remaining = 10 - int(
+                        elapsed_time.total_seconds()
+                    )
+
+                    return Response(
+                        {
+                            "message": f"Please wait {remaining} seconds before checkout."
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+
+                visitor = VisitorService.checkout_visitor(
+                    visitor
+                )
+
+
+                appointment = Appointment.objects.filter(
+                    visitor_id=visitor
+                ).first()
+
+
+                if appointment:
                     appointment.status = "closed"
-                    appointment.save()
+                    appointment.save(
+                        update_fields=["status"]
+                    )
 
-                return Response({
-                    "action": "checkout",
-                    "visitor_id": visitor.visitor_id,
-                    "visitor_name": visitor.name,
-                    "check_out": visitor.check_out,
-                    "status": "closed"
-                })
 
-            # ALREADY CLOSED — this QR / approval_code is locked for good.
-            # A new visit needs a brand-new appointment (approved by the
-            # host), which generates a brand-new QR / approval_code.
-            return Response({
-                "message": "Visitor already checked out"
-            })
+                return Response(
+                    {
+                        "action": "checkout",
+                        "visitor_id": visitor.visitor_id,
+                        "visitor_name": visitor.name,
+                        "check_out": visitor.check_out,
+                        "status": "closed"
+                    },
+                    status=status.HTTP_200_OK
+                )
 
-        except Visitor.DoesNotExist:
+
+            # ==========================
+            # ALREADY COMPLETED
+            # ==========================
             return Response(
-                {"message": "Invalid QR Code"},
-                status=status.HTTP_404_NOT_FOUND
+                {
+                    "message": "Visitor already checked out"
+                },
+                status=status.HTTP_400_BAD_REQUEST
             )
 
+
+        except Visitor.DoesNotExist:
+
+            return Response(
+                {
+                    "message": "Invalid QR Code"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
 
 class VisitorListCreateView(generics.ListCreateAPIView):
     serializer_class = VisitSerializer
