@@ -1,5 +1,4 @@
 from django.db import models
-import uuid
 from core.models import TimeStampedModel
 
 
@@ -41,8 +40,8 @@ class VisitRequest(TimeStampedModel):
     )
     purpose = models.CharField(max_length=255)
     visit_date = models.DateField()
-    expected_checkin = models.TimeField()
-    expected_checkout = models.TimeField()
+    expected_checkin = models.TimeField(null=True, blank=True)
+    expected_checkout = models.TimeField(null=True, blank=True)
     status = models.CharField(
         max_length=50, 
         choices=STATUS_CHOICES, 
@@ -74,49 +73,73 @@ class VisitRequest(TimeStampedModel):
 
 
 class VisitApproval(models.Model):
-    approval_id = models.CharField(
-    primary_key=True,
-    max_length=20,
-    editable=False
-)
 
- 
-    request = models.ForeignKey(
-        VisitRequest, 
-        on_delete=models.CASCADE, 
+    approval_id = models.CharField(
+        primary_key=True,
+        max_length=20,
+        editable=False
+    )
+
+    appointment = models.ForeignKey(
+        'visitors.Appointment',
+        on_delete=models.CASCADE,
         related_name='approvals'
     )
+
     approved_by = models.ForeignKey(
-        'accounts.User', 
-        on_delete=models.PROTECT, 
+        'accounts.User',
+        on_delete=models.PROTECT,
         related_name='approvals_made'
     )
-    approval_status = models.CharField(max_length=50)
-    remarks = models.TextField(blank=True, null=True)
-    approved_at = models.DateTimeField(auto_now_add=True)
+
+    approval_status = models.CharField(
+        max_length=50
+    )
+
+    remarks = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    approved_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+
     def save(self, *args, **kwargs):
+
         if not self.approval_id:
+
             last = (
-            VisitApproval.objects
-            .filter(approval_id__startswith="VA")
-            .order_by("-approval_id")
-            .first()
-        )
+                VisitApproval.objects
+                .filter(approval_id__startswith="VA")
+                .order_by("-approval_id")
+                .first()
+            )
 
             if last:
-                last_num = int(last.approval_id.replace("VA", ""))
+                last_num = int(
+                    last.approval_id.replace("VA", "")
+                )
                 new_num = last_num + 1
+
             else:
                 new_num = 1
 
             self.approval_id = f"VA{new_num:04d}"
 
-        super().save(*args, **kwargs) 
+        super().save(*args, **kwargs)
+
 
     class Meta:
         db_table = 'visit_approvals'
         verbose_name = 'Visit Approval'
         verbose_name_plural = 'Visit Approvals'
 
+
     def __str__(self):
-        return f"Approval for Request {self.request.request_id} by {self.approved_by} - {self.approval_status}"
+        return (
+            f"Approval for Appointment "
+            f"{self.appointment.appointment_id} "
+            f"- {self.approval_status}"
+        )

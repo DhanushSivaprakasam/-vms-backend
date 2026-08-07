@@ -49,6 +49,7 @@ class NotificationService:
             subject = title
             body = message
 
+
         notification = Notification.objects.create(
     organization=organization,
     user=user,
@@ -58,6 +59,8 @@ class NotificationService:
     visitor=visitor,
     appointment=appointment,
 )
+        print("SAVED REQUEST =", notification.request_)
+        
         if preference.email_alerts:
             NotificationService._send_email(
                 user,
