@@ -96,6 +96,20 @@ class NotificationListCreateView(generics.ListCreateAPIView):
 
         return Response(NotificationSerializer(notification).data, status=status.HTTP_201_CREATED)
 
+    def get_queryset(self):
+        print("Logged User:", self.request.user.user_id)
+        print("Logged Email:", self.request.user.email)
+
+        queryset = Notification.objects.filter(user=self.request.user)
+
+        print("Notifications:", queryset.values(
+            "notification_id",
+            "user_id",
+            "visitor_id"
+        ))
+
+        return queryset.order_by("-created_at")
+
 
 # Notification Detail
 

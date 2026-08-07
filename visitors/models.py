@@ -102,6 +102,9 @@ class Visitor(models.Model):
     is_active = models.BooleanField(default=True)
     
     def save(self, *args, **kwargs):
+        print("========== SAVE START ==========")
+        print("Current visitor_id:", self.visitor_id)
+
         if not self.visitor_id:
             last_visitor = (
                 Visitor.objects
@@ -109,15 +112,34 @@ class Visitor(models.Model):
                 .order_by("-visitor_id")
                 .first()
             )
+
+            print("Last Visitor:", last_visitor)
+
             if last_visitor:
+                print("Last Visitor ID:", last_visitor.visitor_id)
+
                 last_number = int(
                     last_visitor.visitor_id.replace("VIS", "")
                 )
+
+                print("Last Number:", last_number)
+
                 new_number = last_number + 1
+
+                print("New Number:", new_number)
+
             else:
                 new_number = 1
+
             self.visitor_id = f"VIS{new_number:04d}"
+
+            print("Generated Visitor ID:", self.visitor_id)
+
+        print("========== SAVE END ==========")
+
         super().save(*args, **kwargs)
+
+
     class Meta:
         db_table = 'visitors'
         verbose_name = 'Visitor'

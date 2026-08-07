@@ -341,6 +341,12 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         data["user_id"] = user.user_id
         data["email"] = user.email
+        
+
+        data["first_name"] = user.first_name
+        data["last_name"] = user.last_name
+        data["full_name"] = f"{user.first_name} {user.last_name}"
+
         data["role"] = user.role.role_name
 
         permission, created = Permission.objects.get_or_create(
