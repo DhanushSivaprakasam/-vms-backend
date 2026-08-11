@@ -2,6 +2,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 
 from .models import VisitRequest, VisitApproval
+from visitors.models import Appointment
 from .serializers import (
     VisitRequestSerializer,
     VisitApprovalSerializer,
@@ -12,6 +13,7 @@ from .services.visit_service import VisitService
 # -------------------------------
 # Create Visit Request
 # -------------------------------
+
 class VisitRequestCreateView(generics.CreateAPIView):
     queryset = VisitRequest.objects.all()
     serializer_class = VisitRequestSerializer
@@ -38,6 +40,7 @@ class VisitRequestCreateView(generics.CreateAPIView):
 # -------------------------------
 # List Visit Requests
 # -------------------------------
+
 class VisitRequestListView(generics.ListAPIView):
     queryset = VisitRequest.objects.all().order_by("-created_at")
     serializer_class = VisitRequestSerializer
@@ -46,34 +49,38 @@ class VisitRequestListView(generics.ListAPIView):
 # -------------------------------
 # Create Visit Approval
 # -------------------------------
+
 class VisitApprovalCreateView(generics.CreateAPIView):
-    queryset = VisitApproval.objects.all()
+    queryset = Appointment.objects.all()
     serializer_class = VisitApprovalSerializer
 
     def create(self, request, *args, **kwargs):
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        # Service returns BOTH objects
         approval, appointment = VisitService.create_approval(
             serializer=serializer,
             approved_by=request.user,
+)
+
+        # Frontend only needs Appointment details
+        return Response(
+            {
+                "message": f"Visit {appointment.status} successfully.",
+                "appointment_id": appointment.appointment_id,
+                "status": appointment.status,
+                "remarks": appointment.remarks,
+            },
+            status=status.HTTP_200_OK,
         )
-
-        response = {
-            "message": f"Visit request {approval.approval_status.lower()} successfully.",
-            "approval_id": approval.approval_id,
-            "approval_status": approval.approval_status,
-        }
-
-        if appointment:
-            response["appointment_id"] = appointment.appointment_id
-
-        return Response(response, status=status.HTTP_201_CREATED)
 
 
 # -------------------------------
 # List Visit Approvals
 # -------------------------------
+
 class VisitApprovalListView(generics.ListAPIView):
     queryset = VisitApproval.objects.all().order_by("-approved_at")
     serializer_class = VisitApprovalSerializer

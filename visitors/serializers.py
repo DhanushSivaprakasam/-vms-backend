@@ -11,11 +11,6 @@ class VisitSerializer(serializers.ModelSerializer):
         write_only=True
     )
 
-    appointment_time = serializers.TimeField(
-        required=False,
-        write_only=True
-    )
-
     class Meta:
         model = Visitor
         fields = "__all__"

@@ -1,7 +1,6 @@
 from django.db import models
 from core.models import TimeStampedModel
 
-
 class VisitRequest(TimeStampedModel):
     STATUS_PENDING = 'PENDING'
     STATUS_APPROVED = 'APPROVED'
@@ -40,8 +39,11 @@ class VisitRequest(TimeStampedModel):
     )
     purpose = models.CharField(max_length=255)
     visit_date = models.DateField()
-    expected_checkin = models.TimeField(null=True, blank=True)
-    expected_checkout = models.TimeField(null=True, blank=True)
+
+
+    expected_checkin = models.TimeField(null=True,blank=True)
+    expected_checkout = models.TimeField(null=True,blank=True)
+
     status = models.CharField(
         max_length=50, 
         choices=STATUS_CHOICES, 

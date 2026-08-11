@@ -53,10 +53,36 @@ class Notification(models.Model):
         default="visitor_requested",
     )
 
+    STATUS_REQUESTED = "requested"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHECKED_IN = "checked_in"
+    STATUS_CHECKED_OUT = "checked_out"
+
+    STATUS_CHOICES = [
+        (STATUS_REQUESTED, "Requested"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_REJECTED, "Rejected"),
+        (STATUS_CHECKED_IN, "Checked In"),
+        (STATUS_CHECKED_OUT, "Checked Out"),
+    ]
+
+    # Tracks the visitor's current lifecycle stage for this notification.
+    # A single notification row is reused (status updated in place) across
+    # requested -> approved/rejected -> checked_in -> checked_out instead of
+    # creating a new row for every event, so the bell icon shows one entry
+    # per visitor whose status just changes.
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_REQUESTED,
+    )
+
     title = models.CharField(max_length=255)
     message = models.TextField()
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "notifications"

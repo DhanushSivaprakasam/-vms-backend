@@ -172,6 +172,8 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from visits.models import VisitRequest, VisitApproval
+
 from ..models import Visitor, Appointment
 from .qr_services import QRService
 from .email_services import EmailService
@@ -187,8 +189,9 @@ class VisitorService:
     @staticmethod
     @transaction.atomic
     def create_visitor(serializer, organization, created_by):
-        print("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
         validated_data = serializer.validated_data.copy()
+
+        appointment_time = validated_data.pop("appointment_time", None)
 
         appointment_date = validated_data.pop("appointment_date", None)
         validated_data.pop("org_id", None)
@@ -200,7 +203,15 @@ class VisitorService:
         visitor = Visitor.objects.create(**validated_data, org_id=organization)
         print("========== BEFORE VISIT REQUEST ==========")
 
-        
+        visit_request = VisitRequest.objects.create(
+            visitor=visitor,
+            host_user=visitor.host,
+            purpose=visitor.purpose,
+            visit_date=appointment_date,
+            expected_checkin=appointment_time,
+            expected_checkout=appointment_time,
+            created_by=created_by,
+        )
 
     
         print("========== AFTER VISIT REQUEST ==========")
@@ -231,6 +242,7 @@ class VisitorService:
                 "appointment_date": str(appointment_date) if appointment_date else "",
             },
             category="visitor_registration",
+            status="requested",
             visitor=visitor,
             appointment=appointment,
         )
@@ -268,13 +280,16 @@ class VisitorService:
                 )
             template_name = "Visitor Rejected"
 
-        # Notify the host that the decision was recorded.
+        # Notify the host that the decision was recorded. This updates the
+        # same notification created when the visitor was requested, rather
+        # than adding a new one.
         VisitorService._notify(
             user=visitor.host,
             organization=visitor.org_id,
             template_name=template_name,
             context={"visitor_name": visitor.name},
             category="visitor_approval",
+            status=status,
             visitor=visitor,
             appointment=appointment,
         )
@@ -304,6 +319,7 @@ class VisitorService:
             template_name="Visitor Checked In",
             context={"visitor_name": visitor.name},
             category="visitor_checkin",
+            status="checked_in",
             visitor=visitor,
         )
 
@@ -326,6 +342,7 @@ class VisitorService:
             template_name="Visitor Checked Out",
             context={"visitor_name": visitor.name},
             category="visitor_checkout",
+            status="checked_out",
             visitor=visitor,
         )
 
@@ -338,30 +355,35 @@ class VisitorService:
         template_name,
         context,
         category,
+        status,
         visitor=None,
         appointment=None,
     ):
         """
-        Wraps NotificationService.send so a notification failure (e.g. a
-        misconfigured template, or a transient logging error) never breaks
-        the visitor workflow itself. Visitor creation / approval / check-in
-        / check-out must always succeed even if the notification side-effect
-        fails.
+        Wraps NotificationService.notify_visitor_status so a notification
+        failure (e.g. a misconfigured template, or a transient logging
+        error) never breaks the visitor workflow itself. Visitor creation /
+        approval / check-in / check-out must always succeed even if the
+        notification side-effect fails.
+
+        `status` is the visitor's current lifecycle stage (requested /
+        approved / rejected / checked_in / checked_out). One notification
+        row per (visitor, host) is kept and updated in place across all of
+        these stages instead of creating a new bell-icon entry each time.
 
         visitor / appointment are forwarded so the resulting Notification row
         carries visitor_id / appointment_id — this is what lets the frontend
         bell dropdown deep-link into the correct visitor/appointment page.
         """
         try:
-            NotificationService.send(
+            NotificationService.notify_visitor_status(
                 user=user,
                 organization=organization,
+                visitor=visitor,
+                status=status,
                 template_name=template_name,
                 context=context,
-                category=category,
-                visitor=visitor,
                 appointment=appointment,
-            
             )
         except Exception:
             logger.exception(

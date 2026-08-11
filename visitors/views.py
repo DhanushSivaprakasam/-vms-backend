@@ -8,7 +8,6 @@ from django.db.models import Q
 from rest_framework.views import APIView
 from datetime import timedelta
 from django.utils import timezone
-from notifications.services import NotificationService
 
 
 from organization.models import Organization
@@ -278,34 +277,16 @@ class AppointmentApprovalAPIView(APIView):
             appointment_id=appointment_id
         )
 
+        # NOTE: VisitorService.approve_or_reject() already sends the
+        # host their "approved"/"rejected" notification internally
+        # (it updates the same bell-icon entry that was created when the
+        # visitor was requested). Do NOT send another notification here —
+        # that was creating a second, duplicate row for the same action
+        # and is why a host was getting two notifications per approval.
         appointment = VisitorService.approve_or_reject(
             appointment=appointment,
             status=action
         )
-
-        visitor = appointment.visitor_id
-        host = visitor.host
-
-        if host:
-            if action == "approved":
-                NotificationService.send(
-                    user=host,
-                    organization=host.org_id,
-                    title="🟢 Visitor Approved",
-                    message=f"Visitor {visitor.name} has been approved.",
-                    visitor=visitor,
-                    appointment=appointment,
-                )
-
-            elif action == "rejected":
-                NotificationService.send(
-                    user=host,
-                    organization=host.org_id,
-                    title="🔴 Visitor Rejected",
-                    message=f"Visitor {visitor.name} has been rejected.",
-                    visitor=visitor,
-                    appointment=appointment,
-                )
 
         return Response(
             {

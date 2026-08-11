@@ -16,6 +16,7 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer):
 class NotificationSerializer(serializers.ModelSerializer):
 
     type = serializers.CharField(read_only=True)
+    status = serializers.CharField(read_only=True)
 
     visitor_id = serializers.CharField(
         source="visitor.visitor_id",
@@ -64,6 +65,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             "title",
             "message",
             "type",
+            "status",
 
             "visitor_id",
             "visitor_name",
@@ -77,11 +79,13 @@ class NotificationSerializer(serializers.ModelSerializer):
 
             "is_read",
             "created_at",
+            "updated_at",
         ]
 
         read_only_fields = [
             "notification_id",
             "created_at",
+            "updated_at",
         ]
 
 class NotificationCreateSerializer(serializers.ModelSerializer):

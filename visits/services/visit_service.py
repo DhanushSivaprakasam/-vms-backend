@@ -16,33 +16,6 @@ class VisitService:
 
     @staticmethod
     @transaction.atomic
-    def create_visit_request(serializer, created_by):
-        visit_request = serializer.save(created_by=created_by)
-
-        try:
-            NotificationService.send(
-                user=visit_request.host_user,
-                organization=visit_request.host_user.org_id,
-                template_name="Visitor Requested",
-                type="visitor_requested",
-                context={
-                    "visitor_name": visit_request.visitor.name,
-                    "fallback_message": f"{visit_request.visitor.name} requested a visit.",
-                },
-                visitor=visit_request.visitor,
-                appointment=None,
-            )
-
-        except Exception:
-            logger.exception(
-                "Failed to create visitor request notification"
-            )
-
-        return visit_request
-
-
-    @staticmethod
-    @transaction.atomic
     def create_approval(serializer, approved_by):
 
         appointment = serializer.validated_data["appointment"]
@@ -52,18 +25,15 @@ class VisitService:
                 {"message": "This appointment is already processed."}
             )
 
-        approval = serializer.save(
-            approved_by=approved_by,
-            appointment=appointment,
-        )
+        approval_status = serializer.validated_data["approval_status"]
+        remarks = serializer.validated_data.get("remarks")
 
         visitor = appointment.visitor_id
 
-
-        if approval.approval_status == "APPROVED":
+        if approval_status == "APPROVED":
 
             appointment.status = "approved"
-            appointment.remarks = approval.remarks
+            appointment.remarks = remarks
 
             appointment.save(
                 update_fields=[
@@ -95,12 +65,12 @@ class VisitService:
 
             template_name = "Visitor Approved"
             notification_type = "visitor_approved"
-
+            notification_status = "approved"
 
         else:
 
             appointment.status = "rejected"
-            appointment.remarks = approval.remarks
+            appointment.remarks = remarks
 
             appointment.save(
                 update_fields=[
@@ -119,20 +89,34 @@ class VisitService:
 
             template_name = "Visitor Rejected"
             notification_type = "visitor_rejected"
+            notification_status = "rejected"
+
+
+        # CREATE VISIT APPROVAL RECORD
+        approval = VisitApproval.objects.create(
+            appointment=appointment,
+            approved_by=approved_by,
+            approval_status=approval_status,
+            remarks=remarks,
+        )
 
 
         try:
-            NotificationService.send(
+            # Updates the same bell-icon notification created when the
+            # visitor was requested (status field changes to
+            # approved/rejected) instead of creating a second row.
+            NotificationService.notify_visitor_status(
                 user=visitor.host,
                 organization=visitor.org_id,
+                visitor=visitor,
+                status=notification_status,
                 template_name=template_name,
                 type=notification_type,
                 context={
                     "visitor_name": visitor.name,
                     "fallback_message":
-                        f"Your visit has been {approval.approval_status.lower()}."
+                        f"Your visit has been {approval_status.lower()}."
                 },
-                visitor=visitor,
                 appointment=appointment,
             )
 
