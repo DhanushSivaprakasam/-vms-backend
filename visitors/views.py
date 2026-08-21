@@ -56,6 +56,31 @@ from visitors.models import Visitor
 
 # //QR Scanner
 
+
+def _is_admin_user(user):
+    """
+    True for admin-level users (Permission.settings flag) who should see
+    every visitor in the org. Everyone else (a regular host) should only
+    see/count visitors they are personally hosting.
+    """
+    return bool(
+        user
+        and getattr(user, "is_authenticated", False)
+        and getattr(user, "role", None)
+        and getattr(user.role, "permission", None)
+        and user.role.permission.settings
+    )
+
+
+def _scope_visitors_to_user(queryset, user):
+    """
+    Restricts a Visitor queryset to the requesting user's own hosted
+    visitors, unless they're an admin (who sees everything).
+    """
+    if _is_admin_user(user):
+        return queryset
+    return queryset.filter(host=user)
+
 class QRScannerAPIView(APIView):
 
     def post(self, request):
@@ -189,7 +214,8 @@ class VisitorListCreateView(generics.ListCreateAPIView):
     serializer_class = VisitSerializer
 
     def get_queryset(self):
-        return Visitor.objects.filter(org_id=self.kwargs["org_id"])
+        queryset = Visitor.objects.filter(org_id=self.kwargs["org_id"])
+        return _scope_visitors_to_user(queryset, self.request.user)
 
     def create(self, request, *args, **kwargs):
     
@@ -233,7 +259,8 @@ class VisitorRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
     serializer_class = VisitSerializer  
     lookup_field ="visitor_id"
     def get_queryset(self):
-        return Visitor.objects.filter(org_id=self.kwargs["org_id"])
+        queryset = Visitor.objects.filter(org_id=self.kwargs["org_id"])
+        return _scope_visitors_to_user(queryset, self.request.user)
    
     def destroy(self,request,*args,**kwargs):
         try:
@@ -347,19 +374,24 @@ class CheckOutAPIView(APIView):
 
 class TotalVisitorsView(APIView):
     def get(self, request):
-        totalVisitors = Visitor.objects.filter(approval_status='approved').count()
+        queryset = _scope_visitors_to_user(Visitor.objects.all(), request.user)
+        totalVisitors = queryset.filter(approval_status='approved').count()
         return Response({
             "totalVisitors": totalVisitors,
         })
 
 class TotalAppointmentsView(APIView):
     def get(self, request):
-        return Response({'total_appointments': Appointment.objects.count()})
+        queryset = Appointment.objects.all()
+        if not _is_admin_user(request.user):
+            queryset = queryset.filter(visitor_id__host=request.user)
+        return Response({'total_appointments': queryset.count()})
 
 
 class IncompletevisitorsView(APIView):
     def get(self, request):
-        Incompleted = Visitor.objects.filter(approval_status='pending').count()
+        queryset = _scope_visitors_to_user(Visitor.objects.all(), request.user)
+        Incompleted = queryset.filter(approval_status='pending').count()
         return Response({'incomplete_visits': Incompleted})
 
 
@@ -457,9 +489,19 @@ class DashboardView(APIView):
             appointment_qs = appointment_qs.filter(visitor_id__org_id=org_id)
             recent_qs = recent_qs.filter(org_id=org_id)
 
+        # Non-admins only see stats for visitors they're personally hosting.
+        if not _is_admin_user(request.user):
+            visitor_qs = visitor_qs.filter(host=request.user)
+            appointment_qs = appointment_qs.filter(visitor_id__host=request.user)
+            recent_qs = recent_qs.filter(host=request.user)
+
         # 3. Calculate Cards / KPIs
         all_visitor_qs = Visitor.objects.filter(org_id=org_id) if org_id else Visitor.objects.all()
         all_appointment_qs = Appointment.objects.filter(visitor_id__org_id=org_id) if org_id else Appointment.objects.all()
+
+        if not _is_admin_user(request.user):
+            all_visitor_qs = all_visitor_qs.filter(host=request.user)
+            all_appointment_qs = all_appointment_qs.filter(visitor_id__host=request.user)
 
         overall_total_visitors = all_visitor_qs.filter(approval_status="approved").count()
         overall_total_reject = all_visitor_qs.filter(approval_status="rejected").count()
@@ -974,7 +1016,9 @@ class RecentActivitiesView(GenericAPIView):
 
     def get(self, request, *args, **kwargs):
 
-        visitors = Visitor.objects.all().order_by("-created_at")[:5]
+        visitors = _scope_visitors_to_user(
+            Visitor.objects.all(), request.user
+        ).order_by("-created_at")[:5]
 
         activities = []
 
